@@ -1,0 +1,2970 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Statics Studio — Truss &amp; FBD Builder</title>
+<style>
+  :root{
+    --bg:#0f1419; --panel:#161c23; --panel2:#1d252e; --line:#2a3542;
+    --text:#dbe4ee; --muted:#7d8fa3; --accent:#4ea1ff;
+    --ok:#39d98a; --warn:#ffb020; --bad:#ff5c5c;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    background:var(--bg);color:var(--text);user-select:none}
+  #app{display:flex;height:100vh}
+
+  #left{width:286px;min-width:286px;background:var(--panel);
+    border-right:1px solid var(--line);display:flex;flex-direction:column;
+    overflow-y:auto;padding-bottom:24px}
+  #left h1{font-size:14px;letter-spacing:.14em;text-transform:uppercase;
+    margin:0;padding:16px 14px 10px;color:var(--accent);font-weight:700}
+  .section{padding:10px 14px 12px;border-top:1px solid var(--line)}
+  .section-title{font-size:10px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--muted);margin-bottom:8px;font-weight:700}
+  .beta{display:inline-block;background:#6b4520;color:#ffb020;padding:1px 5px;
+    border-radius:3px;font-size:8.5px;margin-left:4px;vertical-align:middle;
+    letter-spacing:.08em}
+  .tools{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .tool{position:relative;background:var(--panel2);border:1px solid var(--line);
+    color:var(--text);border-radius:7px;padding:8px 6px;font-size:12px;
+    cursor:pointer;text-align:left;transition:.12s;font-family:inherit}
+  .tool:hover{border-color:#3d4d5f;background:#222c37}
+  .tool.active{border-color:var(--accent);background:#17304d;color:#cfe4ff;
+    box-shadow:0 0 0 1px var(--accent) inset}
+  .tool kbd{position:absolute;right:5px;top:4px;font-size:9px;color:var(--muted);
+    font-family:inherit}
+  .chk{display:flex;align-items:center;gap:8px;font-size:12.5px;
+    padding:3px 0;cursor:pointer;color:#b9c7d6}
+  .chk input{accent-color:var(--accent);width:14px;height:14px;cursor:pointer}
+
+  .row{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+  .row label{flex:0 0 74px;font-size:10.5px;color:var(--muted);
+    text-transform:uppercase;letter-spacing:.05em}
+  .row input,.row select{flex:1;min-width:0;background:var(--panel2);
+    border:1px solid var(--line);color:var(--text);border-radius:6px;
+    padding:5px 7px;font-size:13px;font-family:inherit}
+  .row input:focus,.row select:focus{outline:none;border-color:var(--accent)}
+  .row input:disabled{opacity:.4}
+  .hint{font-size:12px;color:var(--muted);line-height:1.5}
+  .swatch{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}
+
+  .hist{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .hist button{background:var(--panel2);border:1px solid var(--line);color:var(--text);
+    border-radius:7px;padding:7px 4px;font-size:12px;cursor:pointer;font-family:inherit}
+  .hist button:hover:not(:disabled){background:#222c37;border-color:#3d4d5f}
+  .hist button:disabled{opacity:.35;cursor:default}
+
+  button.danger,#btn-demo{width:100%;margin-top:6px;background:var(--panel2);
+    border:1px solid var(--line);color:var(--text);border-radius:7px;
+    padding:8px;font-size:12.5px;cursor:pointer;font-family:inherit}
+  button.danger:hover{background:#3a1d1d;border-color:#7a3434;color:#ffb3b3}
+  #btn-demo:hover{background:#222c37;border-color:#3d4d5f}
+  .footnote{font-size:10.5px;color:#556676;padding:14px 14px 0;line-height:1.7}
+
+  .sensrow{display:flex;align-items:center;gap:8px;margin-top:6px;
+    font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+  .sensrow span{min-width:44px}
+  .sensrow input{flex:1;accent-color:var(--accent)}
+
+  #main{position:relative;flex:1;overflow:hidden;background:var(--bg)}
+  #cv{position:absolute;inset:0;display:block;cursor:default}
+
+  #propsWin{position:absolute;top:16px;right:16px;width:264px;
+    background:rgba(22,28,35,.97);border:1px solid var(--line);
+    border-radius:10px;box-shadow:0 12px 34px rgba(0,0,0,.55);
+    z-index:20;overflow:hidden;backdrop-filter:blur(8px)}
+  .win-head{display:flex;align-items:center;justify-content:space-between;
+    padding:8px 10px;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--muted);font-weight:700;background:#1a222b;cursor:move;
+    border-bottom:1px solid var(--line);user-select:none}
+  .win-head .grip{color:#3f5063;letter-spacing:2px}
+  .win-body{padding:10px 12px 12px;max-height:66vh;overflow-y:auto}
+  .win-body .hint{font-size:11.5px;color:#5f7183}
+  .badge{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.08em;
+    text-transform:uppercase;padding:2px 7px;border-radius:20px;margin-bottom:8px}
+  .badge.f{background:#3a2418;color:#ffb020;border:1px solid #6b4520}
+  .badge.m{background:#16304a;color:#7fb2ff;border:1px solid #2a5580}
+  .badge.s{background:#14301f;color:#39d98a;border:1px solid #23663f}
+  .badge.x{background:#1c2733;color:#9fb4c9;border:1px solid #33465a}
+  .ro{display:flex;justify-content:space-between;font-size:12px;
+    padding:3px 0;border-bottom:1px dashed #232c36}
+  .ro span{color:var(--muted)} .ro b{font-variant-numeric:tabular-nums}
+  .note{font-size:10.5px;color:#5f7183;margin-top:9px;line-height:1.5}
+  .solved{margin-top:8px;font-size:11.5px;line-height:1.5;color:var(--ok);
+    background:#12251c;border:1px solid #1f4436;border-radius:6px;padding:6px 8px;
+    font-variant-numeric:tabular-nums}
+  .solved:empty{display:none}
+  .solved b{color:#7dffc0}
+  .del{margin-top:10px;width:100%;background:#241a1a;border:1px solid #4d2a2a;
+    color:#ff9b9b;border-radius:6px;padding:6px;font-size:12px;cursor:pointer;
+    font-family:inherit}
+  .del:hover{background:#3a1d1d}
+  .selList{margin:6px 0;font-size:11.5px;color:#93a6b8;line-height:1.7;
+    max-height:180px;overflow-y:auto}
+  .selList > div{display:flex;align-items:center;justify-content:space-between;
+    padding:2px 0;border-bottom:1px dashed #232c36}
+  .selList > div > span{display:flex;align-items:center;gap:6px}
+  .selList i{color:#6d7f92;font-style:normal;font-size:10.5px}
+  .xbtn{background:transparent;border:1px solid #33465a;color:#8ba0b6;
+    border-radius:5px;width:20px;height:20px;line-height:1;cursor:pointer;
+    font-size:12px;font-family:inherit;padding:0}
+  .xbtn:hover{background:#3a1d1d;border-color:#7a3434;color:#ffb3b3}
+
+  #dyn{position:absolute;z-index:30;background:rgba(20,26,33,.97);
+    border:1px solid var(--accent);border-radius:8px;padding:6px 8px 4px;
+    box-shadow:0 10px 26px rgba(0,0,0,.6);font-size:12px;min-width:150px;
+    pointer-events:none}
+  #dyn.hidden{display:none}
+  .dyn-row{display:flex;align-items:center;gap:6px;margin-bottom:4px}
+  .dyn-label{width:34px;font-size:9.5px;text-transform:uppercase;
+    letter-spacing:.08em;color:var(--muted);font-weight:700}
+  .dyn-input{flex:1;min-width:0;width:80px;background:#0e1419;
+    border:1px solid var(--line);border-radius:5px;color:var(--text);
+    padding:3px 6px;font-size:12.5px;font-family:inherit;text-align:right;
+    font-variant-numeric:tabular-nums;pointer-events:auto}
+  .dyn-input:focus{outline:none;border-color:var(--accent);background:#12202e}
+  .dyn-input.locked{border-color:var(--warn);color:var(--warn);background:#221a0c}
+  .dyn-hint{font-size:9px;color:#5f7183;text-align:right;margin-top:1px;
+    letter-spacing:.03em}
+
+  #status{position:absolute;left:16px;bottom:16px;max-width:460px;
+    background:rgba(22,28,35,.94);border:1px solid var(--line);
+    border-radius:10px;padding:10px 14px;font-size:12.5px;line-height:1.55;
+    backdrop-filter:blur(6px);pointer-events:none;
+    box-shadow:0 8px 26px rgba(0,0,0,.45)}
+  .st-title{font-size:11px;letter-spacing:.12em;text-transform:uppercase;
+    font-weight:800;margin-bottom:3px}
+  .st-body{color:#b6c4d3;font-variant-numeric:tabular-nums}
+  .st-body b{color:#fff}
+  .status.ok{border-color:#1f5c40} .status.ok .st-title{color:var(--ok)}
+  .status.warn{border-color:#6b5220} .status.warn .st-title{color:var(--warn)}
+  .status.bad{border-color:#6e2a2a} .status.bad .st-title{color:var(--bad)}
+  .status.idle .st-title{color:var(--muted)}
+  #legend{position:absolute;right:16px;bottom:16px;font-size:11px;color:#6d7f92;
+    text-align:right;line-height:1.8;pointer-events:none}
+  #legend span{display:inline-block;width:9px;height:9px;border-radius:2px;
+    margin-right:5px;vertical-align:middle}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="left">
+    <h1>Statics Studio</h1>
+
+    <div class="section">
+      <div class="section-title">Tools</div>
+      <div class="tools">
+        <button class="tool active" data-tool="select">↖ Select<kbd>V</kbd></button>
+        <button class="tool" data-tool="member">╱ Member<kbd>M</kbd></button>
+        <button class="tool" data-tool="force">→ Force<kbd>F</kbd></button>
+        <button class="tool" data-tool="pin">▲ Pin<kbd>P</kbd></button>
+        <button class="tool" data-tool="roller">◗ Roller<kbd>R</kbd></button>
+        <button class="tool" data-tool="fixed">▮ Fixed<kbd>D</kbd></button>
+        <button class="tool" data-tool="erase" style="grid-column:span 2">⌫ Erase<kbd>E</kbd></button>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Edit</div>
+      <div class="hist">
+        <button id="btn-undo" disabled>↶ Undo</button>
+        <button id="btn-redo" disabled>↷ Redo</button>
+      </div>
+      <div class="hist" style="margin-top:6px">
+        <button id="btn-copy">⧉ Copy</button>
+        <button id="btn-paste">⎘ Paste</button>
+      </div>
+      <div class="hint" style="margin-top:6px">Ctrl+Z / Ctrl+Y · Ctrl+C / Ctrl+V</div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">File</div>
+      <div class="hist">
+        <button id="btn-save">💾 Save</button>
+        <button id="btn-load">📁 Load</button>
+      </div>
+      <div class="hint" style="margin-top:6px">Ctrl+S / Ctrl+O</div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Image underlay <span class="beta">BETA</span></div>
+      <div class="hist">
+        <button id="btn-import-img">🖼 Import</button>
+        <button id="btn-detect">✨ Detect</button>
+      </div>
+      <div class="hist" style="margin-top:6px">
+        <button id="btn-accept-det">✓ Accept</button>
+        <button id="btn-discard-det">✗ Discard</button>
+      </div>
+      <label class="chk" style="margin-top:6px">
+        <input type="checkbox" id="show-img" checked> Show underlay
+      </label>
+      <div class="sensrow">
+        <span>Sens</span>
+        <input type="range" id="det-sens" min="1" max="10" value="5">
+      </div>
+      <div class="hint" id="img-status" style="margin-top:6px">No image loaded.</div>
+      <button id="btn-clear-img" class="danger">Clear image</button>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Snapping</div>
+      <label class="chk"><input type="checkbox" id="snap-grid" checked> Grid</label>
+      <label class="chk"><input type="checkbox" id="snap-end" checked> Endpoints</label>
+      <label class="chk"><input type="checkbox" id="snap-mid" checked> Midpoints</label>
+      <label class="chk"><input type="checkbox" id="snap-align" checked> Alignment guides</label>
+      <label class="chk"><input type="checkbox" id="snap-ortho"> Always ortho (45°)</label>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Visualization</div>
+      <label class="chk"><input type="checkbox" id="show-mf" checked> Member forces (T/C)</label>
+      <label class="chk"><input type="checkbox" id="show-react" checked> Support reactions</label>
+      <div class="hint" style="margin-top:6px">
+        <span class="swatch" style="background:#ff8a65"></span>Tension &nbsp;
+        <span class="swatch" style="background:#64b5f6"></span>Compression &nbsp;
+        <span class="swatch" style="background:#5affb0"></span>Reaction
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Scene</div>
+      <button id="btn-demo">Load example truss</button>
+      <button id="btn-clear" class="danger">Clear all</button>
+    </div>
+
+    <div class="footnote">
+      Wheel = zoom · Middle-drag = pan · Del = delete<br>
+      <b>Shift / Ctrl + click</b> = multi-select · drag empty = marquee<br>
+      <b>Shift</b> while drawing = ortho + inline editor.<br>
+      Type a number to edit the active field, <b>Tab</b> to switch,
+      <b>Enter</b> to place, <b>Esc</b> to cancel.
+    </div>
+  </div>
+
+  <div id="main">
+    <canvas id="cv"></canvas>
+
+    <div id="propsWin">
+      <div class="win-head" id="propsHead">
+        <span>Properties</span><span class="grip">⠿</span>
+      </div>
+      <div class="win-body" id="propsBody">
+        <div class="hint">Nothing selected.</div>
+      </div>
+    </div>
+
+    <div id="dyn" class="hidden">
+      <div class="dyn-row">
+        <span class="dyn-label" id="dyn-l1">Mag</span>
+        <input class="dyn-input" id="dyn-mag" type="text" inputmode="decimal" spellcheck="false" autocomplete="off">
+      </div>
+      <div class="dyn-row">
+        <span class="dyn-label" id="dyn-l2">Ang°</span>
+        <input class="dyn-input" id="dyn-ang" type="text" inputmode="decimal" spellcheck="false" autocomplete="off">
+      </div>
+      <div class="dyn-hint" id="dyn-hint">Tab · Enter · Esc</div>
+    </div>
+
+    <div id="legend">
+      <div><span style="background:#7fb2ff"></span>Member</div>
+      <div><span style="background:#ff6b6b"></span>Known force</div>
+      <div><span style="background:#ffb020"></span>Unknown force</div>
+      <div><span style="background:#39d98a"></span>Support</div>
+    </div>
+    <div id="status" class="status idle">
+      <div class="st-title">Empty</div>
+      <div class="st-body">Add members, forces and supports.</div>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="fileInput" accept=".json,application/json" style="display:none">
+<input type="file" id="imageInput" accept="image/*" style="display:none">
+
+<script>
+"use strict";
+/* =====================================================================
+   STATE
+   ===================================================================== */
+let members  = [];
+let forces   = [];
+let supports = [];
+let nextId   = 1;
+
+let selection = [];
+let tool      = 'select';
+let pending   = null;
+let drag      = null;
+let marquee   = null;
+let panning   = null;
+let shiftHeld = false, spaceHeld = false;
+
+const snapCfg = {grid:true, endpoint:true, midpoint:true, align:true, ortho:false};
+let showMemberForces = true;
+let showSupportReactions = true;
+let trussResult = null;
+let lastAnalyzeResult = null;
+
+let mouseWorld = {x:0, y:0};
+let rawWorld   = {x:0, y:0};
+let lastScreen = {x:0, y:0};
+let snapInfo   = null;
+
+let clipboard = null;
+
+/* ---------- image underlay (BETA) ---------- */
+let bgImage = null;              // { img, x, y, iw, ih, visible }
+let imageProposals = [];         // [{x1,y1,x2,y2}] world coords
+let detSensitivity = 5;          // 1..10
+
+/* ---------- history ---------- */
+let undoStack = [], redoStack = [];
+const MAX_HISTORY = 120;
+
+function snapshot(){
+  return JSON.stringify({
+    members: members.map(m=>({...m})),
+    forces:  forces.map(f=>({...f, solved: undefined})),
+    supports:supports.map(s=>({...s, react: undefined})),
+    nextId
+  });
+}
+function pushHistory(){
+  undoStack.push(snapshot());
+  if (undoStack.length > MAX_HISTORY) undoStack.shift();
+  redoStack.length = 0;
+  updateHistButtons();
+}
+function restoreState(json){
+  const s = JSON.parse(json);
+  members  = s.members;
+  forces   = s.forces;
+  supports = s.supports;
+  nextId   = s.nextId;
+  selection = []; pending = null; drag = null; marquee = null;
+  hideDyn();
+  syncProps(true);
+  refresh();
+}
+function undo(){
+  if (!undoStack.length) return;
+  redoStack.push(snapshot());
+  restoreState(undoStack.pop());
+  updateHistButtons();
+}
+function redo(){
+  if (!redoStack.length) return;
+  undoStack.push(snapshot());
+  restoreState(redoStack.pop());
+  updateHistButtons();
+}
+function updateHistButtons(){
+  const u = $('btn-undo'), r = $('btn-redo');
+  if (u) u.disabled = !undoStack.length;
+  if (r) r.disabled = !redoStack.length;
+}
+
+/* =====================================================================
+   CANVAS / CAMERA
+   ===================================================================== */
+const canvas = document.getElementById('cv');
+const ctx    = canvas.getContext('2d');
+let W = 800, H = 600, DPR = 1;
+const cam = {x:0, y:0, zoom:1};
+
+function w2s(p){ return {x:(p.x-cam.x)*cam.zoom + W/2, y:-(p.y-cam.y)*cam.zoom + H/2}; }
+function s2w(p){ return {x:(p.x-W/2)/cam.zoom + cam.x, y:-(p.y-H/2)/cam.zoom + cam.y}; }
+
+function resize(){
+  const r = canvas.parentElement.getBoundingClientRect();
+  DPR = window.devicePixelRatio || 1;
+  W = Math.max(10, r.width);
+  H = Math.max(10, r.height);
+  canvas.width  = Math.round(W*DPR);
+  canvas.height = Math.round(H*DPR);
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+}
+window.addEventListener('resize', ()=>{ resize(); draw(); });
+
+/* =====================================================================
+   HELPERS
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+const r3 = v => Math.round(v*1000)/1000;
+const fmt = v => (Math.abs(v) < 1e-9 ? '0' : String(Math.round(v*1000)/1000));
+const fmtIn = v => (Math.abs(v) < 1e-9 ? '0' : String(Math.round(v*100)/100));
+
+function findObj(kind, id){
+  if (kind==='member')  return members.find(m=>m.id===id);
+  if (kind==='force')   return forces.find(f=>f.id===id);
+  if (kind==='support') return supports.find(s=>s.id===id);
+  return null;
+}
+function selKey(s){ return s.kind + ':' + s.id; }
+function isSelected(kind, id){
+  return selection.some(s => s.kind===kind && s.id===id);
+}
+
+function distToSeg(p,a,b){
+  const dx=b.x-a.x, dy=b.y-a.y, l2=dx*dx+dy*dy;
+  if (l2===0) return Math.hypot(p.x-a.x,p.y-a.y);
+  let t = ((p.x-a.x)*dx + (p.y-a.y)*dy)/l2;
+  t = Math.max(0, Math.min(1,t));
+  return Math.hypot(p.x-(a.x+t*dx), p.y-(a.y+t*dy));
+}
+function gridStep(){
+  let s = 10;
+  while (s*cam.zoom < 8)  s *= 2;
+  while (s*cam.zoom > 40) s /= 2;
+  return s;
+}
+
+/* =====================================================================
+   SNAPPING
+   ===================================================================== */
+function snapCandidates(exclude){
+  const out = [];
+  for (const m of members){
+    if (exclude && exclude.kind==='member' && exclude.id===m.id) continue;
+    out.push({x:m.x1, y:m.y1, type:'end'});
+    out.push({x:m.x2, y:m.y2, type:'end'});
+    out.push({x:(m.x1+m.x2)/2, y:(m.y1+m.y2)/2, type:'mid'});
+  }
+  for (const f of forces){
+    if (exclude && exclude.kind==='force' && exclude.id===f.id) continue;
+    out.push({x:f.x, y:f.y, type:'end'});
+  }
+  for (const s of supports){
+    if (exclude && exclude.kind==='support' && exclude.id===s.id) continue;
+    out.push({x:s.x, y:s.y, type:'end'});
+  }
+  return out;
+}
+
+function snapPoint(wp, exclude){
+  const cands = snapCandidates(exclude);
+  const tol = 11 / cam.zoom;
+
+  let best = null, bestD = Infinity;
+  for (const c of cands){
+    if (c.type==='end' && !snapCfg.endpoint) continue;
+    if (c.type==='mid' && !snapCfg.midpoint) continue;
+    const d = Math.hypot(c.x-wp.x, c.y-wp.y);
+    if (d < tol && d < bestD){ bestD = d; best = {x:c.x, y:c.y, type:c.type}; }
+  }
+  if (best) return best;
+
+  if (snapCfg.align){
+    let gx=null, gy=null, dx=Infinity, dy=Infinity;
+    for (const c of cands){
+      const ax = Math.abs(c.x-wp.x), ay = Math.abs(c.y-wp.y);
+      if (ax < tol && ax < dx){ dx = ax; gx = c.x; }
+      if (ay < tol && ay < dy){ dy = ay; gy = c.y; }
+    }
+    if (gx !== null || gy !== null){
+      return {x: gx!==null?gx:wp.x, y: gy!==null?gy:wp.y, type:'align', gx, gy};
+    }
+  }
+
+  if (snapCfg.grid){
+    const g = gridStep();
+    return {x: Math.round(wp.x/g)*g, y: Math.round(wp.y/g)*g, type:'grid'};
+  }
+  return {x:wp.x, y:wp.y, type:'free'};
+}
+
+function applyOrtho(w, ref){
+  const dx = w.x-ref.x, dy = w.y-ref.y;
+  const len = Math.hypot(dx,dy);
+  if (len < 1e-9) return {x:w.x, y:w.y};
+  const step = Math.PI/4;
+  const a = Math.round(Math.atan2(dy,dx)/step)*step;
+  return {x: ref.x + Math.cos(a)*len, y: ref.y + Math.sin(a)*len};
+}
+
+/* =====================================================================
+   LINEAR ALGEBRA
+   ===================================================================== */
+function rank(m, tol){
+  const a = m.map(r=>r.slice());
+  const rows = a.length, cols = rows ? a[0].length : 0;
+  let r = 0;
+  for (let c=0; c<cols && r<rows; c++){
+    let piv = -1, best = tol;
+    for (let i=r;i<rows;i++){
+      const v = Math.abs(a[i][c]);
+      if (v > best){ best = v; piv = i; }
+    }
+    if (piv < 0) continue;
+    [a[r],a[piv]] = [a[piv],a[r]];
+    const pv = a[r][c];
+    for (let j=c;j<cols;j++) a[r][j] /= pv;
+    for (let i=0;i<rows;i++){
+      if (i===r) continue;
+      const f = a[i][c];
+      if (Math.abs(f) < 1e-14) continue;
+      for (let j=c;j<cols;j++) a[i][j] -= f*a[r][j];
+    }
+    r++;
+  }
+  return r;
+}
+
+function independentRows(A, tol){
+  const m = A.length, n = m ? A[0].length : 0;
+  const a = A.map((row,i)=>({row:row.slice(), idx:i}));
+  const used = [];
+  let r = 0;
+  for (let c=0;c<n && r<m;c++){
+    let piv = -1, best = tol;
+    for (let i=r;i<m;i++){
+      const v = Math.abs(a[i].row[c]);
+      if (v > best){ best = v; piv = i; }
+    }
+    if (piv < 0) continue;
+    [a[r],a[piv]] = [a[piv],a[r]];
+    const pv = a[r].row[c];
+    for (let j=c;j<n;j++) a[r].row[j] /= pv;
+    for (let i=0;i<m;i++){
+      if (i===r) continue;
+      const f = a[i].row[c];
+      if (Math.abs(f) < 1e-14) continue;
+      for (let j=c;j<n;j++) a[i].row[j] -= f*a[r].row[j];
+    }
+    used.push(a[r].idx);
+    r++;
+  }
+  return used;
+}
+
+function solveSquare(M, b){
+  const n = b.length;
+  const a = M.map((row,i)=>[...row, b[i]]);
+  for (let c=0;c<n;c++){
+    let piv = c;
+    for (let i=c;i<n;i++) if (Math.abs(a[i][c]) > Math.abs(a[piv][c])) piv = i;
+    if (Math.abs(a[piv][c]) < 1e-12) return null;
+    [a[c],a[piv]] = [a[piv],a[c]];
+    for (let i=0;i<n;i++){
+      if (i===c) continue;
+      const f = a[i][c]/a[c][c];
+      if (Math.abs(f) < 1e-16) continue;
+      for (let j=c;j<=n;j++) a[i][j] -= f*a[c][j];
+    }
+  }
+  return a.map((row,i)=> row[n]/row[i]);
+}
+
+function solveParticular(A, b, tol){
+  const m = A.length, n = A[0].length;
+  const aug = A.map((row, i) => [...row, b[i]]);
+  const pivotCols = [];
+  let r = 0;
+  for (let c = 0; c < n && r < m; c++){
+    let piv = -1, best = tol;
+    for (let i = r; i < m; i++){
+      const v = Math.abs(aug[i][c]);
+      if (v > best){ best = v; piv = i; }
+    }
+    if (piv < 0) continue;
+    [aug[r], aug[piv]] = [aug[piv], aug[r]];
+    const pv = aug[r][c];
+    for (let j = c; j <= n; j++) aug[r][j] /= pv;
+    for (let i = 0; i < m; i++){
+      if (i === r) continue;
+      const f = aug[i][c];
+      if (Math.abs(f) < 1e-14) continue;
+      for (let j = c; j <= n; j++) aug[i][j] -= f * aug[r][j];
+    }
+    pivotCols.push(c);
+    r++;
+  }
+  for (let i = r; i < m; i++){
+    if (Math.abs(aug[i][n]) > tol) return null;
+  }
+  const sol = new Array(n).fill(0);
+  for (let i = 0; i < pivotCols.length; i++){
+    sol[pivotCols[i]] = aug[i][n];
+  }
+  return sol;
+}
+
+/* =====================================================================
+   GLOBAL EQUILIBRIUM
+   ===================================================================== */
+function analyze(){
+  for (const f of forces)   f.solved = undefined;
+  for (const s of supports) s.react  = undefined;
+
+  if (!members.length && !forces.length && !supports.length){
+    return {status:'idle', title:'Empty scene',
+            html:'Add members, forces and supports to begin.'};
+  }
+
+  const pts = [];
+  for (const m of members)  { pts.push([m.x1,m.y1],[m.x2,m.y2]); }
+  for (const f of forces)   { pts.push([f.x,f.y]); }
+  for (const s of supports) { pts.push([s.x,s.y]); }
+  let cx = 0, cy = 0;
+  if (pts.length){
+    for (const p of pts){ cx += p[0]; cy += p[1]; }
+    cx /= pts.length; cy /= pts.length;
+  }
+
+  const unknowns = [];
+  let kFx = 0, kFy = 0, kM = 0;
+  const addKnown = (Fx,Fy,x,y) => {
+    kFx += Fx; kFy += Fy;
+    kM  += (x-cx)*Fy - (y-cy)*Fx;
+  };
+
+  for (const f of forces){
+    const a = f.angle*Math.PI/180, c = Math.cos(a), s = Math.sin(a);
+    if (f.unknown){
+      unknowns.push({kind:'force', ref:f,
+        vec:[c, s, (f.x-cx)*s - (f.y-cy)*c]});
+    } else {
+      addKnown(f.mag*c, f.mag*s, f.x, f.y);
+    }
+  }
+
+  for (const s of supports){
+    if (s.manual){
+      if (s.type === 'pin'){
+        const Rx = s.mRx || 0, Ry = s.mRy || 0;
+        addKnown(Rx, Ry, s.x, s.y);
+        s.react = {Rx, Ry, manual:true};
+      } else if (s.type === 'roller'){
+        const a = (s.angle ?? 90)*Math.PI/180;
+        const R = s.mR || 0;
+        addKnown(R*Math.cos(a), R*Math.sin(a), s.x, s.y);
+        s.react = {R, Rx: R*Math.cos(a), Ry: R*Math.sin(a), manual:true};
+      } else {
+        const Rx = s.mRx || 0, Ry = s.mRy || 0, M = s.mM || 0;
+        addKnown(Rx, Ry, s.x, s.y);
+        kM += M;
+        s.react = {Rx, Ry, M, manual:true};
+      }
+    } else {
+      if (s.type === 'pin'){
+        unknowns.push({kind:'react', ref:s, comp:'Rx', vec:[1, 0, -(s.y-cy)]});
+        unknowns.push({kind:'react', ref:s, comp:'Ry', vec:[0, 1,  (s.x-cx)]});
+      } else if (s.type === 'roller'){
+        const a = (s.angle ?? 90)*Math.PI/180;
+        const c = Math.cos(a), sn = Math.sin(a);
+        unknowns.push({kind:'react', ref:s, comp:'R', ang:a,
+          vec:[c, sn, (s.x-cx)*sn - (s.y-cy)*c]});
+      } else {
+        unknowns.push({kind:'react', ref:s, comp:'Rx', vec:[1, 0, -(s.y-cy)]});
+        unknowns.push({kind:'react', ref:s, comp:'Ry', vec:[0, 1,  (s.x-cx)]});
+        unknowns.push({kind:'react', ref:s, comp:'M',  vec:[0, 0, 1]});
+      }
+    }
+  }
+
+  const n = unknowns.length;
+  const A = [[],[],[]];
+  for (let i=0;i<3;i++) A[i] = unknowns.map(u=>u.vec[i]);
+  const b = [-kFx, -kFy, -kM];
+
+  if (n === 0){
+    let scale = 1;
+    for (const f of forces) scale += Math.abs(f.mag);
+    for (const s of supports){
+      if (s.react) scale += Math.abs(s.react.Rx||0) + Math.abs(s.react.Ry||0) + Math.abs(s.react.M||0);
+    }
+    const t = 1e-7*scale;
+    if (Math.abs(kFx) < t && Math.abs(kFy) < t && Math.abs(kM) < t){
+      return {status:'ok', title:'In equilibrium',
+        html:'All reactions are set (manual) and the loads balance: ΣF = 0, ΣM = 0.'};
+    }
+    return {status:'bad', title:'Not in equilibrium',
+      html:`ΣF<sub>x</sub>=${fmt(kFx)}, ΣF<sub>y</sub>=${fmt(kFy)}, ΣM=${fmt(kM)}. `+
+           `Adjust manual reactions or add auto supports.`};
+  }
+
+  const allAbs = [...A[0],...A[1],...A[2],...b].map(Math.abs);
+  const mx  = Math.max(1e-12, ...allAbs);
+  const tol = mx*1e-9;
+
+  const rA   = rank(A, tol);
+  const rAug = rank(A.map((row,i)=>[...row, b[i]]), tol);
+
+  if (rAug > rA){
+    return {status:'bad', title:'Not in equilibrium — impossible',
+      html:`No set of values for the ${n} unknown(s) can satisfy ΣF=0 and ΣM=0 `+
+           `with these loads and this geometry.<br>`+
+           `<b>Ranks:</b> rank(A)=${rA}, rank([A|b])=${rAug}. `+
+           `Add / remove unknowns or change the loads.`};
+  }
+
+  if (rA < n){
+    const sol = solveParticular(A, b, tol);
+    if (!sol){
+      return {status:'bad', title:'Not in equilibrium — impossible',
+              html:'The equilibrium equations are inconsistent.'};
+    }
+    unknowns.forEach((u, i) => {
+      const v = sol[i];
+      if (u.kind === 'force'){
+        u.ref.solved = v;
+      } else {
+        if (!u.ref.react) u.ref.react = {Rx:0, Ry:0, M:0};
+        if (u.comp === 'Rx') u.ref.react.Rx = v;
+        if (u.comp === 'Ry') u.ref.react.Ry = v;
+        if (u.comp === 'M')  u.ref.react.M  = v;
+        if (u.comp === 'R'){
+          u.ref.react.R = v;
+          u.ref.react.Rx = Math.cos(u.ang)*v;
+          u.ref.react.Ry = Math.sin(u.ang)*v;
+        }
+      }
+    });
+    return {status:'warn', title:'Statically indeterminate',
+      html:`<b>${n}</b> reaction unknowns vs <b>${rA}</b> independent equations. `+
+           `Showing <b>one valid particular solution</b> (free DOFs set to 0). `+
+           `Any other distribution of the excess reactions is also valid. `+
+           `For unique reactions, remove a redundant support or switch one to `+
+           `<i>manual</i> mode.`};
+  }
+
+  const rows = independentRows(A, tol);
+  const sol  = solveSquare(rows.map(i=>A[i]), rows.map(i=>b[i]));
+  if (!sol){
+    return {status:'bad', title:'Solver failed',
+      html:'The system is numerically singular. Move points apart or change the geometry.'};
+  }
+
+  const lines = [];
+  unknowns.forEach((u,i)=>{
+    const v = sol[i];
+    if (u.kind === 'force'){
+      u.ref.solved = v;
+      const rev = v < 0 ? ' <span style="color:#ffb020">(direction reversed)</span>' : '';
+      lines.push(`Unknown force #${u.ref.id} = <b>${fmt(v)}</b>${rev}`);
+    } else {
+      if (!u.ref.react) u.ref.react = {Rx:0, Ry:0, M:0};
+      if (u.comp === 'Rx') u.ref.react.Rx = v;
+      if (u.comp === 'Ry') u.ref.react.Ry = v;
+      if (u.comp === 'M')  u.ref.react.M  = v;
+      if (u.comp === 'R'){
+        u.ref.react.R  = v;
+        u.ref.react.Rx = Math.cos(u.ang)*v;
+        u.ref.react.Ry = Math.sin(u.ang)*v;
+      }
+      lines.push(`${u.ref.type} #${u.ref.id} · ${u.comp} = <b>${fmt(v)}</b>`);
+    }
+  });
+
+  return {status:'ok', title:'Determinate — equilibrium satisfied',
+    html: `ΣF = 0 and ΣM = 0 with the values below.<br>${lines.join('<br>')}`};
+}
+
+/* =====================================================================
+   TRUSS MEMBER FORCES
+   ===================================================================== */
+function solveMemberForces(){
+  const out = {ok:false, msg:'', memberForces:new Map()};
+  if (members.length === 0) return out;
+
+  for (const s of supports){
+    if (!s.react){
+      out.msg = 'Global reactions could not be solved — member forces unavailable.';
+      return out;
+    }
+  }
+
+  const joints = [];
+  const JTOL = 0.75;
+  function getJoint(x,y){
+    for (const j of joints) if (Math.hypot(j.x-x,j.y-y) < 1e-3) return j;
+    const j = {x,y,members:[],supports:[],forces:[]};
+    joints.push(j);
+    return j;
+  }
+  const memberCol = new Map();
+  members.forEach(m=>{
+    const a = getJoint(m.x1,m.y1), b = getJoint(m.x2,m.y2);
+    a.members.push(m); b.members.push(m);
+  });
+
+  const warn = [];
+  for (const s of supports){
+    let best=null, bd=Infinity;
+    for (const j of joints){ const d=Math.hypot(j.x-s.x,j.y-s.y); if (d<bd){bd=d;best=j;} }
+    if (best && bd < JTOL) best.supports.push(s);
+    else warn.push(`Support #${s.id} isn't on a joint.`);
+  }
+  for (const f of forces){
+    if (f.unknown && f.solved === undefined){
+      out.msg = 'Unknown forces must be solvable first.';
+      return out;
+    }
+    let best=null, bd=Infinity;
+    for (const j of joints){ const d=Math.hypot(j.x-f.x,j.y-f.y); if (d<bd){bd=d;best=j;} }
+    if (best && bd < JTOL) best.forces.push(f);
+    else warn.push(`Force #${f.id} isn't on a joint.`);
+  }
+
+  const cols = [];
+  members.forEach(m => { memberCol.set(m.id, cols.length); cols.push({kind:'member', ref:m}); });
+  const n = cols.length;
+  if (n === 0){ out.msg = 'No members to solve.'; return out; }
+
+  const A = [], b = [];
+  for (const j of joints){
+    const rx = new Array(n).fill(0);
+    const ry = new Array(n).fill(0);
+
+    for (const m of j.members){
+      const ax = m.x1, ay = m.y1, bx = m.x2, by = m.y2;
+      const L = Math.hypot(bx-ax, by-ay) || 1;
+      let dx = (bx-ax)/L, dy = (by-ay)/L;
+      if (Math.hypot(j.x-bx, j.y-by) < Math.hypot(j.x-ax, j.y-ay)){ dx = -dx; dy = -dy; }
+      const ci = memberCol.get(m.id);
+      rx[ci] += dx; ry[ci] += dy;
+    }
+
+    let fx = 0, fy = 0;
+    for (const f of j.forces){
+      const mag = f.unknown ? (f.solved || 0) : f.mag;
+      const a = f.angle*Math.PI/180;
+      fx += mag*Math.cos(a);
+      fy += mag*Math.sin(a);
+    }
+    for (const s of j.supports){
+      if (s.react){
+        fx += s.react.Rx || 0;
+        fy += s.react.Ry || 0;
+      }
+    }
+
+    A.push(rx); b.push(-fx);
+    A.push(ry); b.push(-fy);
+  }
+
+  const allAbs = [...A.flat(), ...b].map(Math.abs);
+  const mx  = Math.max(1e-12, ...allAbs);
+  const tol = mx*1e-9;
+
+  const rA   = rank(A, tol);
+  const rAug = rank(A.map((row,i)=>[...row, b[i]]), tol);
+
+  if (rAug > rA){
+    out.msg = 'Joint equilibrium is inconsistent with the current reactions.';
+    return out;
+  }
+
+  let sol;
+  if (rA < n){
+    sol = solveParticular(A, b, tol);
+    if (!sol){ out.msg = 'Numerical failure in truss solver.'; return out; }
+    out.msg = `Internally indeterminate (rank ${rA} < ${n}). Showing one valid member force distribution.`;
+  } else {
+    const used = independentRows(A, tol);
+    sol = solveSquare(used.map(i=>A[i]), used.map(i=>b[i]));
+    if (!sol){ out.msg = 'Numerical failure in truss solver.'; return out; }
+  }
+
+  cols.forEach((c,i)=>{
+    if (c.kind === 'member') out.memberForces.set(c.ref.id, sol[i]);
+  });
+
+  out.ok = true;
+  if (warn.length) out.msg = (out.msg ? out.msg + ' ' : '') + warn.join(' ');
+  return out;
+}
+
+/* =====================================================================
+   IMAGE UNDERLAY (BETA)
+   ===================================================================== */
+function updateImageUI(){
+  const el = $('img-status');
+  if (!el) return;
+  if (!bgImage){
+    el.textContent = 'No image loaded.';
+    return;
+  }
+  const propCount = imageProposals.length;
+  el.innerHTML =
+    `Image: ${bgImage.img.width}×${bgImage.img.height}px<br>` +
+    (propCount
+      ? `<span style="color:#ffb020">${propCount} proposal(s) detected.</span>`
+      : 'No proposals yet — click <b>Detect</b>.');
+}
+
+function fitImageToView(img){
+  const imgAspect = img.width / img.height;
+  const worldViewW = W / cam.zoom;
+  const worldViewH = H / cam.zoom;
+  let iw, ih;
+  if (imgAspect > worldViewW / worldViewH){
+    iw = worldViewW * 0.85;
+    ih = iw / imgAspect;
+  } else {
+    ih = worldViewH * 0.85;
+    iw = ih * imgAspect;
+  }
+  bgImage = {
+    img,
+    x: cam.x - iw/2,
+    y: cam.y - ih/2,
+    iw, ih,
+    visible: true
+  };
+}
+
+function loadImageFile(file){
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const img = new Image();
+    img.onload = () => {
+      fitImageToView(img);
+      imageProposals = [];
+      $('show-img').checked = true;
+      updateImageUI();
+      updateStatus({status:'ok', title:'Image loaded',
+        html:`Underlay loaded. Adjust zoom/pan, then click <b>Detect</b> `+
+             `(or trace members manually over the image).`});
+      draw();
+    };
+    img.onerror = () => {
+      updateStatus({status:'bad', title:'Image load failed',
+        html:'Could not decode image file. Try PNG or JPG.'});
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearImage(){
+  if (!bgImage && !imageProposals.length){
+    updateStatus({status:'warn', title:'No image', html:'Nothing to clear.'});
+    return;
+  }
+  bgImage = null;
+  imageProposals = [];
+  updateImageUI();
+  updateStatus({status:'idle', title:'Image cleared', html:'Underlay removed.'});
+  draw();
+}
+
+/* Draw the image as a semi-transparent background under the truss */
+function drawBackgroundImage(){
+  if (!bgImage || !bgImage.visible) return;
+  const tl = w2s({x: bgImage.x, y: bgImage.y + bgImage.ih});
+  const wS = bgImage.iw * cam.zoom;
+  const hS = bgImage.ih * cam.zoom;
+  /* Cull off-screen */
+  if (tl.x + wS < 0 || tl.y + hS < 0) return;
+  if (tl.x > W || tl.y > H) return;
+  ctx.save();
+  ctx.globalAlpha = 0.65;
+  ctx.drawImage(bgImage.img, tl.x, tl.y, wS, hS);
+  ctx.restore();
+}
+
+/* Draw detected proposals (yellow dashed segments) */
+function drawProposals(){
+  if (!imageProposals.length) return;
+  for (const p of imageProposals){
+    const a = w2s({x: p.x1, y: p.y1});
+    const b = w2s({x: p.x2, y: p.y2});
+    ctx.save();
+    ctx.setLineDash([8, 5]);
+    ctx.strokeStyle = 'rgba(255,176,32,.9)';
+    ctx.lineWidth = 2.5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.beginPath(); ctx.arc(a.x, a.y, 3, 0, 7);
+    ctx.fillStyle = '#ffb020'; ctx.fill();
+    ctx.beginPath(); ctx.arc(b.x, b.y, 3, 0, 7);
+    ctx.fillStyle = '#ffb020'; ctx.fill();
+    ctx.restore();
+  }
+}
+
+/**
+ * BETA truss detection.
+ * Runs a Sobel edge detector, a Hough transform, then extracts
+ * line segments along the strongest Hough peaks. Endpoints are
+ * clustered so segments share joints.
+ *
+ * Returns an array of {x1,y1,x2,y2} in WORLD coordinates.
+ */
+function detectTrussFromImage(){
+  if (!bgImage) return [];
+
+  const img = bgImage.img;
+  const srcW = img.width, srcH = img.height;
+
+  /* Downsample to a manageable size */
+  const maxDim = 600;
+  const dscale = Math.min(1, maxDim / Math.max(srcW, srcH));
+  const dW = Math.max(20, Math.round(srcW * dscale));
+  const dH = Math.max(20, Math.round(srcH * dscale));
+
+  const off = document.createElement('canvas');
+  off.width = dW; off.height = dH;
+  const octx = off.getContext('2d');
+  octx.drawImage(img, 0, 0, dW, dH);
+  let px;
+  try { px = octx.getImageData(0, 0, dW, dH).data; }
+  catch (e) {
+    /* Tainted canvas (shouldn't happen with data URLs) */
+    throw new Error('Could not read image pixels: ' + e.message);
+  }
+
+  /* Grayscale */
+  const gray = new Float32Array(dW * dH);
+  for (let i = 0; i < dW * dH; i++){
+    const r = px[i*4], g = px[i*4+1], b = px[i*4+2];
+    gray[i] = 0.299*r + 0.587*g + 0.114*b;
+  }
+
+  /* Sobel edge magnitude */
+  const edges = new Float32Array(dW * dH);
+  for (let y = 1; y < dH-1; y++){
+    const row = y * dW;
+    for (let x = 1; x < dW-1; x++){
+      const i = row + x;
+      const gx =
+        -gray[i-dW-1] - 2*gray[i-1] - gray[i+dW-1] +
+         gray[i-dW+1] + 2*gray[i+1] + gray[i+dW+1];
+      const gy =
+        -gray[i-dW-1] - 2*gray[i-dW] - gray[i-dW+1] +
+         gray[i+dW-1] + 2*gray[i+dW] + gray[i+dW+1];
+      edges[i] = Math.sqrt(gx*gx + gy*gy);
+    }
+  }
+
+  /* Adaptive edge threshold via percentile of a sample */
+  const sample = [];
+  for (let i = 0; i < dW*dH; i += 7) sample.push(edges[i]);
+  sample.sort((a,b) => a - b);
+  /* sens 1 → keep top 1%;  sens 10 → keep top ~8% */
+  const keepFrac = 0.01 + (detSensitivity - 1) * (0.07 / 9);
+  const thresh = sample[Math.floor(sample.length * (1 - keepFrac))] || 1;
+
+  const edgePixels = [];
+  for (let y = 0; y < dH; y++){
+    const row = y * dW;
+    for (let x = 0; x < dW; x++){
+      if (edges[row + x] > thresh) edgePixels.push({x, y});
+    }
+  }
+
+  /* Cap edge pixel count for performance */
+  if (edgePixels.length > 80000){
+    const step = Math.ceil(edgePixels.length / 80000);
+    const sampled = [];
+    for (let i = 0; i < edgePixels.length; i += step) sampled.push(edgePixels[i]);
+    edgePixels.length = 0;
+    for (const p of sampled) edgePixels.push(p);
+  }
+
+  if (edgePixels.length < 50) return [];
+
+  /* Hough transform */
+  const nTheta = 180;
+  const dTheta = Math.PI / nTheta;
+  const maxRho = Math.ceil(Math.sqrt(dW*dW + dH*dH));
+  const nRho = 2 * maxRho + 1;
+  const accum = new Uint32Array(nTheta * nRho);
+
+  const cosT = new Float32Array(nTheta);
+  const sinT = new Float32Array(nTheta);
+  for (let t = 0; t < nTheta; t++){
+    cosT[t] = Math.cos(t * dTheta);
+    sinT[t] = Math.sin(t * dTheta);
+  }
+
+  for (let k = 0; k < edgePixels.length; k++){
+    const p = edgePixels[k];
+    for (let t = 0; t < nTheta; t++){
+      const rho = p.x * cosT[t] + p.y * sinT[t];
+      const rIdx = Math.round(rho) + maxRho;
+      if (rIdx >= 0 && rIdx < nRho) accum[t * nRho + rIdx]++;
+    }
+  }
+
+  /* Local-maxima peak detection */
+  const minVotes = Math.max(18, Math.floor(Math.max(dW, dH) * (0.30 - (detSensitivity - 1) * 0.015)));
+  const peaks = [];
+  for (let t = 0; t < nTheta; t++){
+    for (let r = 0; r < nRho; r++){
+      const v = accum[t * nRho + r];
+      if (v < minVotes) continue;
+      let isPeak = true;
+      for (let dt = -2; dt <= 2 && isPeak; dt++){
+        const tt = (t + dt + nTheta) % nTheta;
+        for (let dr = -2; dr <= 2; dr++){
+          if (dt === 0 && dr === 0) continue;
+          const rr = r + dr;
+          if (rr < 0 || rr >= nRho) continue;
+          if (accum[tt * nRho + rr] > v) { isPeak = false; break; }
+        }
+      }
+      if (isPeak) peaks.push({t, r, v});
+    }
+  }
+  peaks.sort((a,b) => b.v - a.v);
+  const topPeaks = peaks.slice(0, 40);
+
+  /* Extract segments along each peak line */
+  const rawSegments = [];
+  const rhoTol = 1.6;
+  const minPixels = 8;
+  const minLen = Math.max(12, Math.min(dW, dH) * 0.06);
+  const gapTol = 5;
+
+  for (const peak of topPeaks){
+    const theta = peak.t * dTheta;
+    const rho = peak.r - maxRho;
+    const ct = Math.cos(theta), st = Math.sin(theta);
+
+    const linePts = [];
+    for (let k = 0; k < edgePixels.length; k++){
+      const p = edgePixels[k];
+      const d = Math.abs(p.x * ct + p.y * st - rho);
+      if (d < rhoTol){
+        const s = -p.x * st + p.y * ct;   /* projection along line */
+        linePts.push({x: p.x, y: p.y, s});
+      }
+    }
+    if (linePts.length < minPixels) continue;
+    linePts.sort((a,b) => a.s - b.s);
+
+    let runStart = 0;
+    for (let i = 1; i <= linePts.length; i++){
+      const split = (i === linePts.length) ||
+                    (linePts[i].s - linePts[i-1].s > gapTol);
+      if (split){
+        if (i - runStart >= minPixels){
+          const p0 = linePts[runStart];
+          const p1 = linePts[i-1];
+          const L = Math.hypot(p1.x - p0.x, p1.y - p0.y);
+          if (L >= minLen){
+            rawSegments.push({x1: p0.x, y1: p0.y, x2: p1.x, y2: p1.y});
+          }
+        }
+        runStart = i;
+      }
+    }
+  }
+
+  /* Deduplicate near-identical segments */
+  const dedup = [];
+  for (const s of rawSegments){
+    let dup = false;
+    for (const d of dedup){
+      const same =
+        (Math.hypot(s.x1-d.x1, s.y1-d.y1) < 6 && Math.hypot(s.x2-d.x2, s.y2-d.y2) < 6) ||
+        (Math.hypot(s.x1-d.x2, s.y1-d.y2) < 6 && Math.hypot(s.x2-d.x1, s.y2-d.y1) < 6);
+      if (same){ dup = true; break; }
+    }
+    if (!dup) dedup.push(s);
+  }
+
+  /* Cluster endpoints */
+  const pts = [];
+  for (const s of dedup){ pts.push({x:s.x1, y:s.y1}); pts.push({x:s.x2, y:s.y2}); }
+  const clusters = [];
+  for (const p of pts){
+    let found = false;
+    for (const c of clusters){
+      if (Math.hypot(c.x - p.x, c.y - p.y) < 10){
+        c.x = (c.x * c.n + p.x) / (c.n + 1);
+        c.y = (c.y * c.n + p.y) / (c.n + 1);
+        c.n++;
+        found = true;
+        break;
+      }
+    }
+    if (!found) clusters.push({x: p.x, y: p.y, n: 1});
+  }
+  function snap(px, py){
+    let best = null, bd = 15;
+    for (const c of clusters){
+      const d = Math.hypot(c.x - px, c.y - py);
+      if (d < bd){ bd = d; best = c; }
+    }
+    return best ? {x: best.x, y: best.y} : {x: px, y: py};
+  }
+
+  const snapped = [];
+  for (const s of dedup){
+    const a = snap(s.x1, s.y1);
+    const b = snap(s.x2, s.y2);
+    if (Math.hypot(b.x - a.x, b.y - a.y) < 1e-6) continue;
+    snapped.push({x1: a.x, y1: a.y, x2: b.x, y2: b.y});
+  }
+
+  /* Convert downsampled pixel → world
+     pixel (px, py) at resolution dW×dH
+     world X = bgImage.x + (px / dW) * bgImage.iw
+     world Y = bgImage.y + (1 - py / dH) * bgImage.ih */
+  const proposals = [];
+  for (const s of snapped){
+    proposals.push({
+      x1: bgImage.x + (s.x1 / dW) * bgImage.iw,
+      y1: bgImage.y + (1 - s.y1 / dH) * bgImage.ih,
+      x2: bgImage.x + (s.x2 / dW) * bgImage.iw,
+      y2: bgImage.y + (1 - s.y2 / dH) * bgImage.ih
+    });
+  }
+
+  return proposals;
+}
+
+function acceptProposals(){
+  if (!imageProposals.length){
+    updateStatus({status:'warn', title:'No proposals', html:'Run Detect first.'});
+    return;
+  }
+  pushHistory();
+  const total = imageProposals.length;
+
+  /* Cluster all proposal endpoints so accepted members share joints */
+  const eps = [];
+  for (const p of imageProposals){
+    eps.push({x:p.x1, y:p.y1});
+    eps.push({x:p.x2, y:p.y2});
+  }
+  const clusters = [];
+  for (const p of eps){
+    let found = false;
+    for (const c of clusters){
+      if (Math.hypot(c.x - p.x, c.y - p.y) < 1.2){
+        c.x = (c.x * c.n + p.x) / (c.n + 1);
+        c.y = (c.y * c.n + p.y) / (c.n + 1);
+        c.n++;
+        found = true;
+        break;
+      }
+    }
+    if (!found) clusters.push({x: p.x, y: p.y, n: 1});
+  }
+  function snap(px, py){
+    for (const c of clusters){
+      if (Math.hypot(c.x - px, c.y - py) < 1.2) return {x: c.x, y: c.y};
+    }
+    return {x: px, y: py};
+  }
+
+  let created = 0;
+  for (const p of imageProposals){
+    const a = snap(p.x1, p.y1);
+    const b = snap(p.x2, p.y2);
+    if (Math.hypot(b.x - a.x, b.y - a.y) < 1e-6) continue;
+    members.push({id: nextId++, x1: a.x, y1: a.y, x2: b.x, y2: b.y});
+    created++;
+  }
+  imageProposals = [];
+  updateImageUI();
+  syncProps(true);
+  refresh();
+  updateStatus({status:'ok', title:'Proposals accepted',
+    html:`Added <b>${created}</b> member(s). You can now edit, delete, or `+
+         `add supports and forces.`});
+}
+
+function discardProposals(){
+  if (!imageProposals.length) return;
+  imageProposals = [];
+  updateImageUI();
+  updateStatus({status:'idle', title:'Proposals discarded', html:'No members were added.'});
+  draw();
+}
+
+/* =====================================================================
+   DYNAMIC INPUT
+   ===================================================================== */
+const dynEl  = $('dyn');
+const dynMag = $('dyn-mag');
+const dynAng = $('dyn-ang');
+const dynL1  = $('dyn-l1');
+const dynL2  = $('dyn-l2');
+const dynHint= $('dyn-hint');
+
+const dyn = {
+  visible:false,
+  mode:null,
+  magTouched:false,
+  angTouched:false,
+  lastMag:10,
+  lastAng:-90
+};
+
+function updateLockClasses(){
+  dynMag.classList.toggle('locked', dyn.magTouched);
+  dynAng.classList.toggle('locked', dyn.angTouched);
+}
+
+function showDyn(mode){
+  if (dyn.visible && dyn.mode === mode) { positionDyn(); return; }
+  dyn.visible = true;
+  dyn.mode = mode;
+  dyn.magTouched = false;
+  dyn.angTouched = false;
+  dynL1.textContent = (mode === 'member') ? 'Len' : 'Mag';
+  dynL2.textContent = 'Ang°';
+  if (mode === 'member'){
+    dynMag.value = '0';
+    dynAng.value = '0';
+    dynHint.textContent = 'Tab · Enter · Esc ends chain';
+  } else {
+    dynMag.value = fmtIn(dyn.lastMag);
+    dynAng.value = fmtIn(dyn.lastAng);
+    dynHint.textContent = 'Tab · Enter to place · Esc';
+  }
+  dynEl.classList.remove('hidden');
+  updateLockClasses();
+  positionDyn();
+}
+
+function hideDyn(){
+  if (!dyn.visible) return;
+  dyn.visible = false;
+  dyn.mode = null;
+  dyn.magTouched = false;
+  dyn.angTouched = false;
+  dynEl.classList.add('hidden');
+  dynMag.blur(); dynAng.blur();
+  updateLockClasses();
+}
+
+function positionDyn(){
+  if (!dyn.visible) return;
+  const w = dynEl.offsetWidth  || 156;
+  const h = dynEl.offsetHeight || 88;
+  let x = lastScreen.x - w - 28;
+  let y = lastScreen.y + 36;
+  x = Math.max(6, Math.min(W - w - 6, x));
+  y = Math.max(6, Math.min(H - h - 6, y));
+  dynEl.style.left = x + 'px';
+  dynEl.style.top  = y + 'px';
+}
+
+function updateDynLive(){
+  if (!dyn.visible) return;
+  if (dyn.mode === 'member' && pending){
+    if (!dyn.magTouched && document.activeElement !== dynMag){
+      dynMag.value = fmtIn(Math.hypot(mouseWorld.x-pending.x, mouseWorld.y-pending.y));
+    }
+    if (!dyn.angTouched && document.activeElement !== dynAng){
+      dynAng.value = fmtIn(Math.atan2(mouseWorld.y-pending.y, mouseWorld.x-pending.x)*180/Math.PI);
+    }
+  }
+}
+
+function memberTarget(){
+  if (!pending) return null;
+  const dx = mouseWorld.x - pending.x;
+  const dy = mouseWorld.y - pending.y;
+  const distRaw = Math.hypot(dx, dy);
+  const angRaw  = Math.atan2(dy, dx);
+
+  const lenTyped = parseFloat(dynMag.value);
+  const angTyped = parseFloat(dynAng.value);
+
+  let len = dyn.magTouched && isFinite(lenTyped) ? Math.abs(lenTyped) : distRaw;
+  let ang = dyn.angTouched && isFinite(angTyped) ? angTyped*Math.PI/180 : angRaw;
+
+  if (dyn.magTouched && isFinite(lenTyped) && lenTyped < 0) ang += Math.PI;
+
+  return {x: pending.x + Math.cos(ang)*len,
+          y: pending.y + Math.sin(ang)*len,
+          len, ang};
+}
+
+function commitPlacement(){
+  if (tool === 'force'){
+    placeForce(mouseWorld);
+  } else if (tool === 'member' && pending){
+    placeMember();
+  }
+}
+
+function placeForce(wp){
+  const mag = parseFloat(dynMag.value);
+  const ang = parseFloat(dynAng.value);
+  pushHistory();
+  const f = {
+    id: nextId++,
+    x: wp.x, y: wp.y,
+    angle: isFinite(ang) ? ang : -90,
+    mag:   isFinite(mag) ? mag : 10,
+    unknown: false
+  };
+  dyn.lastMag = f.mag;
+  dyn.lastAng = f.angle;
+  forces.push(f);
+  selection = [{kind:'force', id:f.id}];
+  dyn.magTouched = false;
+  dyn.angTouched = false;
+  dynMag.blur(); dynAng.blur();
+  updateLockClasses();
+  syncProps(true);
+  refresh();
+}
+
+function placeMember(){
+  const t = memberTarget();
+  if (!t) return;
+  if (t.len < 1e-6) return;
+  pushHistory();
+  const m = {id:nextId++, x1:pending.x, y1:pending.y, x2:t.x, y2:t.y};
+  members.push(m);
+  selection = [{kind:'member', id:m.id}];
+  pending = {x:t.x, y:t.y};
+  dyn.magTouched = false;
+  dyn.angTouched = false;
+  dynMag.blur(); dynAng.blur();
+  updateLockClasses();
+  syncProps(true);
+  refresh();
+}
+
+[dynMag, dynAng].forEach(inp=>{
+  inp.addEventListener('input', ()=>{
+    if (inp === dynMag) dyn.magTouched = true;
+    else                dyn.angTouched = true;
+    updateLockClasses();
+    draw();
+  });
+  inp.addEventListener('keydown', e=>{
+    if (e.key === 'Enter'){
+      e.preventDefault(); e.stopPropagation();
+      commitPlacement();
+    } else if (e.key === 'Tab'){
+      e.preventDefault(); e.stopPropagation();
+      if (inp === dynMag){ dyn.magTouched = true; updateLockClasses(); dynAng.focus(); dynAng.select(); }
+      else               { dyn.angTouched = true; updateLockClasses(); dynMag.focus(); dynMag.select(); }
+    } else if (e.key === 'Escape'){
+      e.preventDefault(); e.stopPropagation();
+      cancelPlacement();
+    }
+    e.stopPropagation();
+  });
+});
+
+function cancelPlacement(){
+  pending = null;
+  hideDyn();
+  draw();
+}
+
+/* =====================================================================
+   RENDERING
+   ===================================================================== */
+const C = {
+  gridMinor:'#1a222c', gridMajor:'#232f3c', axis:'#33455a',
+  member:'#7fb2ff', memberSel:'#ffd166',
+  known:'#ff6b6b', unknown:'#ffb020', support:'#39d98a',
+  dim:'#6d7f92',
+  tension:'#ff8a65', compression:'#64b5f6',
+  reaction:'#5affb0'
+};
+
+function drawGrid(){
+  const tl = s2w({x:0,y:0});
+  const br = s2w({x:W,y:H});
+  let step = 10;
+  while (step*cam.zoom < 15) step *= 2;
+  while (step*cam.zoom > 60) step /= 2;
+
+  const x0 = Math.floor(tl.x/step)*step, x1 = Math.ceil(br.x/step)*step;
+  const y0 = Math.floor(br.y/step)*step, y1 = Math.ceil(tl.y/step)*step;
+
+  ctx.lineWidth = 1;
+  for (let x = x0; x <= x1 + 1e-9; x += step){
+    const s = w2s({x, y:0});
+    const major = Math.abs(x/(step*5) - Math.round(x/(step*5))) < 1e-9;
+    ctx.strokeStyle = major ? C.gridMajor : C.gridMinor;
+    ctx.beginPath(); ctx.moveTo(Math.round(s.x)+.5, 0); ctx.lineTo(Math.round(s.x)+.5, H); ctx.stroke();
+  }
+  for (let y = y0; y <= y1 + 1e-9; y += step){
+    const s = w2s({x:0, y});
+    const major = Math.abs(y/(step*5) - Math.round(y/(step*5))) < 1e-9;
+    ctx.strokeStyle = major ? C.gridMajor : C.gridMinor;
+    ctx.beginPath(); ctx.moveTo(0, Math.round(s.y)+.5); ctx.lineTo(W, Math.round(s.y)+.5); ctx.stroke();
+  }
+
+  const o = w2s({x:0,y:0});
+  ctx.strokeStyle = C.axis; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(0, Math.round(o.y)+.5); ctx.lineTo(W, Math.round(o.y)+.5); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(Math.round(o.x)+.5, 0); ctx.lineTo(Math.round(o.x)+.5, H); ctx.stroke();
+}
+
+function drawArrowHead(x, y, ang, size, color){
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.lineTo(x - size*Math.cos(ang-0.42), y - size*Math.sin(ang-0.42));
+  ctx.lineTo(x - size*Math.cos(ang+0.42), y - size*Math.sin(ang+0.42));
+  ctx.closePath();
+  ctx.fillStyle = color;
+  ctx.fill();
+}
+
+function arrowLen(mag, maxMag){
+  if (maxMag <= 0) return 55;
+  const L = 26 + 100*(Math.abs(mag)/maxMag);
+  return Math.max(22, Math.min(150, L));
+}
+function forceScaleMax(){
+  let m = 0;
+  for (const f of forces){
+    const v = f.unknown ? (f.solved || 0) : Math.abs(f.mag);
+    m = Math.max(m, Math.abs(v));
+  }
+  for (const s of supports){
+    if (s.react) m = Math.max(m, Math.hypot(s.react.Rx||0, s.react.Ry||0), Math.abs(s.react.M||0));
+  }
+  return m;
+}
+
+function forceGeom(f){
+  const p = w2s(f);
+  let ang = f.angle*Math.PI/180;
+  let mag, dashed = false;
+
+  if (f.unknown){
+    dashed = true;
+    if (f.solved !== undefined){
+      mag = Math.abs(f.solved);
+      if (f.solved < 0) ang += Math.PI;
+    } else {
+      mag = null;
+    }
+  } else {
+    mag = Math.abs(f.mag);
+    if (f.mag < 0) ang += Math.PI;
+  }
+
+  const L = mag === null ? 55 : arrowLen(mag, forceScaleMax() || 1);
+  const dir = {x: Math.cos(ang), y: -Math.sin(ang)};
+  const tip  = {x:p.x, y:p.y};
+  const tail = {x:p.x - dir.x*L, y:p.y - dir.y*L};
+  return {p, tip, tail, dir, L, mag, dashed, ang};
+}
+
+function drawMembers(){
+  for (const m of members){
+    const isSel = isSelected('member', m.id);
+    const a = w2s({x:m.x1,y:m.y1}), b = w2s({x:m.x2,y:m.y2});
+    ctx.strokeStyle = isSel ? C.memberSel : C.member;
+    ctx.lineWidth = isSel ? 4 : 3;
+    ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke();
+
+    const mx = (a.x+b.x)/2, my = (a.y+b.y)/2;
+    const len = Math.hypot(m.x2-m.x1, m.y2-m.y1);
+    const ang = Math.atan2(m.y2-m.y1, m.x2-m.x1)*180/Math.PI;
+    const nx = -(b.y-a.y), ny = (b.x-a.x);
+    const nl = Math.hypot(nx,ny) || 1;
+
+    ctx.save();
+    ctx.font = '11px system-ui';
+    ctx.fillStyle = isSel ? '#ffe9a8' : C.dim;
+    ctx.textAlign = 'center';
+    ctx.fillText(`${fmt(len)} @ ${fmt(ang)}°`,
+      mx + nx/nl*14, my + ny/nl*14 + 4);
+    ctx.restore();
+
+    if (isSel){
+      for (const p of [a,b]){
+        ctx.beginPath(); ctx.arc(p.x,p.y,6,0,7);
+        ctx.fillStyle = '#1b2430'; ctx.fill();
+        ctx.strokeStyle = C.memberSel; ctx.lineWidth = 2; ctx.stroke();
+      }
+    }
+  }
+}
+
+function drawMemberForces(){
+  if (!showMemberForces || !trussResult || !trussResult.ok) return;
+  for (const m of members){
+    const F = trussResult.memberForces.get(m.id);
+    if (F === undefined) continue;
+    const isT = F >= 0;
+    const color = isT ? C.tension : C.compression;
+    const mag = Math.abs(F);
+
+    const a = w2s({x:m.x1,y:m.y1}), b = w2s({x:m.x2,y:m.y2});
+    const mx = (a.x+b.x)/2, my = (a.y+b.y)/2;
+    const nx = -(b.y-a.y), ny = (b.x-a.x);
+    const nl = Math.hypot(nx,ny) || 1;
+    const ox = nx/nl * -22, oy = ny/nl * -22;
+
+    const label = (isT ? 'T ' : 'C ') + fmt(mag);
+
+    ctx.save();
+    ctx.font = 'bold 11.5px system-ui';
+    const tw = ctx.measureText(label).width;
+    const px = mx+ox, py = my+oy;
+    ctx.fillStyle = 'rgba(15,20,25,.86)';
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(px - tw/2 - 5, py - 9, tw + 10, 18, 5);
+    else ctx.rect(px - tw/2 - 5, py - 9, tw + 10, 18);
+    ctx.fill();
+    ctx.strokeStyle = color; ctx.lineWidth = 1; ctx.stroke();
+
+    ctx.fillStyle = color;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, px, py);
+    ctx.restore();
+    ctx.textBaseline = 'alphabetic';
+
+    const dir = isT ? 1 : -1;
+    const ux = (b.x-a.x), uy = (b.y-a.y);
+    const ul = Math.hypot(ux,uy) || 1;
+    const ex = ux/ul, ey = uy/ul;
+    for (const side of [0,1]){
+      const cx = side ? b.x : a.x;
+      const cy = side ? b.y : a.y;
+      const sgn = side ? -1 : 1;
+      const px1 = cx + sgn*(-ex)*12*dir, py1 = cy + sgn*(-ey)*12*dir;
+      const px2 = cx + sgn*(-ex)*3*dir,  py2 = cy + sgn*(-ey)*3*dir;
+      ctx.strokeStyle = color; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(px1,py1); ctx.lineTo(px2,py2); ctx.stroke();
+      drawArrowHead(px2, py2, Math.atan2(py2-py1, px2-px1), 7, color);
+    }
+  }
+}
+
+function drawSupports(){
+  for (const s of supports){
+    const p = w2s(s);
+    const isSel = isSelected('support', s.id);
+    ctx.strokeStyle = isSel ? '#7dffc0' : C.support;
+    ctx.fillStyle   = isSel ? '#7dffc0' : C.support;
+    ctx.lineWidth = 2;
+    ctx.lineJoin = 'round';
+
+    if (s.type === 'pin'){
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+      ctx.lineTo(p.x-11, p.y+17);
+      ctx.lineTo(p.x+11, p.y+17);
+      ctx.closePath(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(p.x-15, p.y+17); ctx.lineTo(p.x+15, p.y+17); ctx.stroke();
+      for (let i=-13;i<=13;i+=6){
+        ctx.beginPath(); ctx.moveTo(p.x+i, p.y+17); ctx.lineTo(p.x+i-5, p.y+24); ctx.stroke();
+      }
+    } else if (s.type === 'roller'){
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+      ctx.lineTo(p.x-11, p.y+14);
+      ctx.lineTo(p.x+11, p.y+14);
+      ctx.closePath(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(p.x-6, p.y+18.5, 3.6, 0, 7); ctx.stroke();
+      ctx.beginPath(); ctx.arc(p.x+6, p.y+18.5, 3.6, 0, 7); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(p.x-16, p.y+23); ctx.lineTo(p.x+16, p.y+23); ctx.stroke();
+    } else {
+      ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x, p.y+16); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(p.x-18, p.y+16); ctx.lineTo(p.x+18, p.y+16); ctx.stroke();
+      for (let i=-17;i<=17;i+=7){
+        ctx.beginPath(); ctx.moveTo(p.x+i, p.y+16); ctx.lineTo(p.x+i-6, p.y+25); ctx.stroke();
+      }
+    }
+
+    if (s.manual){
+      ctx.save();
+      ctx.font = 'bold 8.5px system-ui';
+      ctx.fillStyle = '#ffb020';
+      ctx.textAlign = 'center';
+      ctx.fillText('MAN', p.x, p.y+34);
+      ctx.restore();
+    }
+
+    if (!showSupportReactions) continue;
+    if (!s.react) continue;
+    if (forceScaleMax() <= 0) continue;
+
+    const maxM = forceScaleMax();
+    const R = {x:s.react.Rx||0, y:s.react.Ry||0};
+    const mag = Math.hypot(R.x, R.y);
+    if (mag > 1e-9){
+      const a = Math.atan2(R.y, R.x);
+      const L = arrowLen(mag, maxM);
+      const dir = {x:Math.cos(a), y:-Math.sin(a)};
+      const tip = {x:p.x + dir.x*L, y:p.y + dir.y*L};
+      ctx.strokeStyle = C.reaction; ctx.lineWidth = 2;
+      ctx.setLineDash([5,4]);
+      ctx.beginPath(); ctx.moveTo(p.x,p.y); ctx.lineTo(tip.x,tip.y); ctx.stroke();
+      ctx.setLineDash([]);
+      drawArrowHead(tip.x, tip.y, Math.atan2(dir.y,dir.x), 9, C.reaction);
+      ctx.font = '10.5px system-ui'; ctx.fillStyle = C.reaction;
+      ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+      ctx.fillText(fmt(mag), tip.x+7, tip.y-4);
+    }
+    if (Math.abs(s.react.M||0) > 1e-9){
+      ctx.strokeStyle = C.reaction; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(p.x, p.y, 14, 0.6, 5.2); ctx.stroke();
+      drawArrowHead(p.x + 14*Math.cos(5.2), p.y + 14*Math.sin(5.2), 5.2 - Math.PI/2, 8, C.reaction);
+      ctx.font = '10.5px system-ui'; ctx.fillStyle = C.reaction;
+      ctx.textAlign = 'left';
+      ctx.fillText('M=' + fmt(s.react.M), p.x+18, p.y-14);
+    }
+  }
+}
+
+function drawForces(){
+  for (const f of forces){
+    const isSel = isSelected('force', f.id);
+    const g = forceGeom(f);
+    const color = isSel ? '#ffd166' : (f.unknown ? C.unknown : C.known);
+
+    ctx.strokeStyle = color;
+    ctx.lineWidth = isSel ? 3.5 : 2.6;
+    ctx.setLineDash(g.dashed ? [7,5] : []);
+    ctx.beginPath(); ctx.moveTo(g.tail.x, g.tail.y); ctx.lineTo(g.tip.x, g.tip.y); ctx.stroke();
+    ctx.setLineDash([]);
+    drawArrowHead(g.tip.x, g.tip.y, Math.atan2(g.dir.y, g.dir.x), 11, color);
+
+    ctx.beginPath(); ctx.arc(g.p.x, g.p.y, 3.4, 0, 7);
+    ctx.fillStyle = color; ctx.fill();
+
+    let label;
+    if (f.unknown){
+      label = (f.solved !== undefined) ? `F = ${fmt(f.solved)}` : 'F = ?';
+    } else {
+      label = `${fmt(f.mag)} ∠${fmt(f.angle)}°`;
+    }
+    ctx.font = '11.5px system-ui';
+    ctx.fillStyle = color;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillText(label, g.tail.x - g.dir.x*10, g.tail.y - g.dir.y*10 + 4);
+  }
+}
+
+function drawGhostForce(){
+  const p = w2s(mouseWorld);
+  const mag = parseFloat(dynMag.value);
+  const angD = parseFloat(dynAng.value);
+  const magV = isFinite(mag) ? mag : 0;
+  const ang  = (isFinite(angD) ? angD : 0) * Math.PI/180;
+  const L = Math.max(28, Math.min(140, 28 + Math.abs(magV)*1.7));
+  const dir = {x: Math.cos(ang), y: -Math.sin(ang)};
+  const tail = {x: p.x - dir.x*L, y: p.y - dir.y*L};
+
+  ctx.save();
+  ctx.globalAlpha = 0.85;
+  ctx.strokeStyle = '#ffb020';
+  ctx.lineWidth = 2.4;
+  ctx.setLineDash([6,4]);
+  ctx.beginPath(); ctx.moveTo(tail.x, tail.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+  ctx.setLineDash([]);
+  drawArrowHead(p.x, p.y, Math.atan2(dir.y, dir.x), 10, '#ffb020');
+
+  ctx.beginPath(); ctx.arc(p.x, p.y, 7, 0, 7);
+  ctx.strokeStyle = 'rgba(255,176,32,.8)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawPreview(){
+  if (tool === 'member' && pending){
+    const t = memberTarget();
+    if (!t) return;
+    const a = w2s(pending);
+    const b = w2s(t);
+
+    ctx.save();
+    ctx.setLineDash([7,5]);
+    ctx.strokeStyle = '#7fb2ff';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.font = '12px system-ui';
+    ctx.fillStyle = '#cfe4ff';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillText(`${fmt(t.len)} @ ${fmt(t.ang*180/Math.PI)}°`, b.x+14, b.y-10);
+
+    ctx.beginPath(); ctx.arc(a.x,a.y,5,0,7);
+    ctx.fillStyle = '#1b2430'; ctx.fill();
+    ctx.strokeStyle = '#7fb2ff'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.restore();
+  }
+  if (tool === 'force') drawGhostForce();
+}
+
+function drawPickbox(){
+  if (tool !== 'select') return;
+  const x = lastScreen.x;
+  const y = lastScreen.y;
+
+  ctx.save();
+  ctx.strokeStyle = 'rgba(78,161,255,.85)';
+  ctx.lineWidth = 1.2;
+  ctx.strokeRect(x - 5.5, y - 5.5, 11, 11);
+  ctx.strokeStyle = 'rgba(78,161,255,.9)';
+  ctx.lineWidth = 1;
+  const g = 3.5;
+  ctx.beginPath();
+  ctx.moveTo(x - g, y); ctx.lineTo(x + g, y);
+  ctx.moveTo(x, y - g); ctx.lineTo(x, y + g);
+  ctx.stroke();
+  ctx.beginPath(); ctx.arc(x, y, 1.5, 0, 7);
+  ctx.fillStyle = '#4ea1ff'; ctx.fill();
+  ctx.restore();
+}
+
+function drawCrosshair(){
+  if (tool === 'select') return;
+  const p = w2s(mouseWorld);
+  const r = w2s(rawWorld);
+
+  if (Math.hypot(r.x-p.x, r.y-p.y) > 4){
+    ctx.save();
+    ctx.setLineDash([3,4]);
+    ctx.strokeStyle = 'rgba(120,150,180,.45)';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(r.x,r.y); ctx.lineTo(p.x,p.y); ctx.stroke();
+    ctx.restore();
+  }
+
+  ctx.save();
+  ctx.strokeStyle = '#4ea1ff';
+  ctx.lineWidth = 1;
+  const g = 11;
+  ctx.beginPath();
+  ctx.moveTo(p.x-g, p.y+0.5); ctx.lineTo(p.x-2.5, p.y+0.5);
+  ctx.moveTo(p.x+2.5, p.y+0.5); ctx.lineTo(p.x+g, p.y+0.5);
+  ctx.moveTo(p.x+0.5, p.y-g); ctx.lineTo(p.x+0.5, p.y-2.5);
+  ctx.moveTo(p.x+0.5, p.y+2.5); ctx.lineTo(p.x+0.5, p.y+g);
+  ctx.stroke();
+  ctx.beginPath(); ctx.arc(p.x, p.y, 1.9, 0, 7);
+  ctx.fillStyle = '#4ea1ff'; ctx.fill();
+  ctx.restore();
+
+  if (snapInfo){
+    const labels = {end:'END', mid:'MID', grid:'GRID', align:'ALIGN', ortho:'ORTHO', free:''};
+    const txt = labels[snapInfo.type] || '';
+    if (txt){
+      ctx.save();
+      ctx.font = 'bold 9px system-ui';
+      ctx.fillStyle = snapInfo.type === 'end' || snapInfo.type === 'mid' ? '#39d98a'
+                    : snapInfo.type === 'ortho' ? '#ffd166' : '#4ea1ff';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillText(txt, p.x + 14, p.y - 12);
+      ctx.restore();
+    }
+  }
+}
+
+function drawMarquee(){
+  if (!marquee || !marquee.active) return;
+  const x0 = Math.min(marquee.x0, marquee.x1), y0 = Math.min(marquee.y0, marquee.y1);
+  const w = Math.abs(marquee.x1-marquee.x0), h = Math.abs(marquee.y1-marquee.y0);
+  ctx.save();
+  ctx.fillStyle = 'rgba(78,161,255,.10)';
+  ctx.strokeStyle = 'rgba(78,161,255,.8)';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([5,4]);
+  ctx.fillRect(x0, y0, w, h);
+  ctx.strokeRect(x0+.5, y0+.5, w, h);
+  ctx.restore();
+}
+
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  drawGrid();
+  drawBackgroundImage();
+  drawMembers();
+  drawMemberForces();
+  drawSupports();
+  drawForces();
+  drawPreview();
+  drawCrosshair();
+  drawPickbox();
+  drawMarquee();
+  drawProposals();
+}
+
+/* =====================================================================
+   STATUS
+   ===================================================================== */
+function updateStatus(res){
+  const el = $('status');
+  el.className = 'status ' + (res.status || 'idle');
+  el.innerHTML = `<div class="st-title">${res.title}</div><div class="st-body">${res.html}</div>`;
+}
+
+/* =====================================================================
+   REFRESH
+   ===================================================================== */
+function refresh(){
+  const res = analyze();
+  lastAnalyzeResult = res;
+  trussResult = null;
+  if (members.length){
+    trussResult = solveMemberForces();
+    if (trussResult.ok){
+      const note = trussResult.msg
+        ? trussResult.msg
+        : `Member axial forces computed (${trussResult.memberForces.size} members).`;
+      res.html += `<br><span style="color:#8fb8e8">${note}</span>`;
+    } else if (trussResult.msg){
+      res.html += `<br><span style="color:#ffb020">${trussResult.msg}</span>`;
+    }
+  }
+  updateStatus(res);
+  syncProps(false);
+  draw();
+}
+
+/* =====================================================================
+   PROPERTIES WINDOW
+   ===================================================================== */
+let propsKey = '\u0000';
+
+function buildProps(){
+  const body = $('propsBody');
+
+  if (selection.length === 0){
+    body.innerHTML = '<div class="hint">Nothing selected.<br>Click a force, member or support.<br>' +
+                     'Shift/Ctrl+click or drag a box to multi-select.</div>';
+    return;
+  }
+
+  if (selection.length > 1){
+    const rows = selection.map(sel => {
+      const o = findObj(sel.kind, sel.id);
+      if (!o) return '';
+      const color = sel.kind === 'force'   ? (o.unknown ? '#ffb020' : '#ff6b6b')
+                  : sel.kind === 'member'  ? '#7fb2ff'
+                  : '#39d98a';
+      const label = sel.kind === 'force'   ? `Force #${o.id}`
+                  : sel.kind === 'member'  ? `Member #${o.id}`
+                  : `Support #${o.id}`;
+      const sub = sel.kind === 'force'   ? `∠${fmt(o.angle)}° · ${fmt(o.mag)}`
+                : sel.kind === 'member'  ? `${fmt(Math.hypot(o.x2-o.x1,o.y2-o.y1))}`
+                : o.type;
+      return `<div>
+        <span><span class="swatch" style="background:${color}"></span>
+          <span>${label}<br><i>${sub}</i></span></span>
+        <button class="xbtn" data-k="${sel.kind}" data-id="${sel.id}" title="Deselect">×</button>
+      </div>`;
+    }).join('');
+    body.innerHTML = `
+      <div class="badge x">${selection.length} selected</div>
+      <div class="selList">${rows}</div>
+      <div class="note">Drag any selected item to move the whole group.</div>
+      <button class="del" id="p-delall">Delete ${selection.length} selected</button>
+      <button class="del" id="p-deselect" style="background:#1a222b;border-color:#33465a;color:#9fb4c9;margin-top:6px">Deselect all</button>
+    `;
+    body.querySelectorAll('.xbtn').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        const k = btn.dataset.k, id = parseInt(btn.dataset.id, 10);
+        selection = selection.filter(s => !(s.kind === k && s.id === id));
+        syncProps(true);
+        refresh();
+      });
+    });
+    $('p-delall').addEventListener('click', ()=>{
+      pushHistory();
+      const keys = new Set(selection.map(selKey));
+      members  = members.filter(m=>!keys.has('member:'+m.id));
+      forces   = forces.filter(f=>!keys.has('force:'+f.id));
+      supports = supports.filter(s=>!keys.has('support:'+s.id));
+      selection = [];
+      syncProps(true);
+      refresh();
+    });
+    $('p-deselect').addEventListener('click', ()=>{
+      selection = [];
+      syncProps(true);
+      refresh();
+    });
+    return;
+  }
+
+  const sel = selection[0];
+  const o = findObj(sel.kind, sel.id);
+  if (!o){
+    selection = [];
+    body.innerHTML = '<div class="hint">Nothing selected.</div>';
+    return;
+  }
+
+  if (sel.kind === 'force'){
+    body.innerHTML = `
+      <div class="badge f">Force</div>
+      <div class="row"><label>Magnitude</label><input id="pf-mag" type="number" step="1" value="${r3(o.mag)}" ${o.unknown?'disabled':''}></div>
+      <div class="row"><label>Angle°</label><input id="pf-ang" type="number" step="1" value="${r3(o.angle)}"></div>
+      <div class="row"><label>X</label><input id="pf-x" type="number" step="1" value="${r3(o.x)}"></div>
+      <div class="row"><label>Y</label><input id="pf-y" type="number" step="1" value="${r3(o.y)}"></div>
+      <label class="chk" style="margin-top:4px">
+        <input type="checkbox" id="pf-unk" ${o.unknown?'checked':''}> Unknown (solve for it)
+      </label>
+      <div class="solved" id="pf-sol"></div>
+      <button class="del" id="pf-del">Delete force</button>
+    `;
+    bindNum('pf-mag', v=>{ o.mag = v; refresh(); });
+    bindNum('pf-ang', v=>{ o.angle = v; refresh(); });
+    bindNum('pf-x',   v=>{ o.x = v; refresh(); });
+    bindNum('pf-y',   v=>{ o.y = v; refresh(); });
+    $('pf-unk').addEventListener('change', e=>{
+      pushHistory();
+      o.unknown = e.target.checked;
+      if (o.unknown) o.solved = undefined;
+      syncProps(true);
+      refresh();
+    });
+    $('pf-del').addEventListener('click', ()=>{
+      pushHistory();
+      forces = forces.filter(f=>f.id !== o.id);
+      selection = [];
+      syncProps(true);
+      refresh();
+    });
+    return;
+  }
+
+  if (sel.kind === 'member'){
+    const len = Math.hypot(o.x2-o.x1, o.y2-o.y1);
+    const ang = Math.atan2(o.y2-o.y1, o.x2-o.x1)*180/Math.PI;
+    body.innerHTML = `
+      <div class="badge m">Member</div>
+      <div class="ro"><span>Length</span><b>${fmt(len)}</b></div>
+      <div class="ro"><span>Angle</span><b>${fmt(ang)}°</b></div>
+      <div class="ro"><span>X₁</span><b>${fmt(o.x1)}</b></div>
+      <div class="ro"><span>Y₁</span><b>${fmt(o.y1)}</b></div>
+      <div class="ro"><span>X₂</span><b>${fmt(o.x2)}</b></div>
+      <div class="ro"><span>Y₂</span><b>${fmt(o.y2)}</b></div>
+      <div class="solved" id="pm-force"></div>
+      <div class="note">Geometry is drawn on the canvas. Axial force is derived from the current loads and supports.</div>
+      <button class="del" id="pm-del">Delete member</button>
+    `;
+    $('pm-del').addEventListener('click', ()=>{
+      pushHistory();
+      members = members.filter(m=>m.id !== o.id);
+      selection = [];
+      syncProps(true);
+      refresh();
+    });
+    return;
+  }
+
+  if (sel.kind === 'support'){
+    const isManual = !!o.manual;
+    let manualInputs = '';
+    if (isManual){
+      if (o.type === 'pin'){
+        manualInputs = `
+          <div class="row"><label>Rx</label><input id="ps-mrx" type="number" step="1" value="${r3(o.mRx||0)}"></div>
+          <div class="row"><label>Ry</label><input id="ps-mry" type="number" step="1" value="${r3(o.mRy||0)}"></div>
+        `;
+      } else if (o.type === 'roller'){
+        manualInputs = `
+          <div class="row"><label>R</label><input id="ps-mr" type="number" step="1" value="${r3(o.mR||0)}"></div>
+        `;
+      } else {
+        manualInputs = `
+          <div class="row"><label>Rx</label><input id="ps-mrx" type="number" step="1" value="${r3(o.mRx||0)}"></div>
+          <div class="row"><label>Ry</label><input id="ps-mry" type="number" step="1" value="${r3(o.mRy||0)}"></div>
+          <div class="row"><label>M</label><input id="ps-mm" type="number" step="1" value="${r3(o.mM||0)}"></div>
+        `;
+      }
+    }
+
+    body.innerHTML = `
+      <div class="badge s">Support</div>
+      <div class="row"><label>Type</label>
+        <select id="ps-type">
+          <option value="pin">Pin (2 reactions)</option>
+          <option value="roller">Roller (1 reaction)</option>
+          <option value="fixed">Fixed (3 reactions)</option>
+        </select>
+      </div>
+      <div class="row"><label>X</label><input id="ps-x" type="number" step="1" value="${r3(o.x)}"></div>
+      <div class="row"><label>Y</label><input id="ps-y" type="number" step="1" value="${r3(o.y)}"></div>
+      <div class="row" id="ps-ang-row" style="${o.type==='roller'?'':'display:none'}">
+        <label>Roller°</label><input id="ps-ang" type="number" step="1" value="${r3(o.angle ?? 90)}">
+      </div>
+      <label class="chk" style="margin-top:6px">
+        <input type="checkbox" id="ps-manual" ${isManual?'checked':''}> Manual reaction values
+      </label>
+      <div id="ps-manual-inputs">${manualInputs}</div>
+      <div class="solved" id="ps-sol"></div>
+      <div class="note">${isManual
+        ? 'Values above are known (fixed) reactions. The solver will check if the system balances.'
+        : 'Auto mode: the solver determines reactions to satisfy ΣF=0 and ΣM=0.'}</div>
+      <button class="del" id="ps-del">Delete support</button>
+    `;
+    $('ps-type').value = o.type;
+    $('ps-type').addEventListener('change', e=>{
+      pushHistory();
+      o.type = e.target.value;
+      o.react = undefined;
+      syncProps(true);
+      refresh();
+    });
+    $('ps-manual').addEventListener('change', e=>{
+      pushHistory();
+      const wasManual = !!o.manual;
+      o.manual = e.target.checked;
+      if (!wasManual && o.manual && o.react){
+        o.mRx = o.react.Rx || 0;
+        o.mRy = o.react.Ry || 0;
+        o.mM  = o.react.M  || 0;
+        o.mR  = o.react.R  || 0;
+      }
+      syncProps(true);
+      refresh();
+    });
+    bindNum('ps-x', v=>{ o.x = v; refresh(); });
+    bindNum('ps-y', v=>{ o.y = v; refresh(); });
+    bindNum('ps-ang', v=>{ o.angle = v; refresh(); });
+    bindNum('ps-mrx', v=>{ o.mRx = v; refresh(); });
+    bindNum('ps-mry', v=>{ o.mRy = v; refresh(); });
+    bindNum('ps-mr',  v=>{ o.mR  = v; refresh(); });
+    bindNum('ps-mm',  v=>{ o.mM  = v; refresh(); });
+    $('ps-del').addEventListener('click', ()=>{
+      pushHistory();
+      supports = supports.filter(s=>s.id !== o.id);
+      selection = [];
+      syncProps(true);
+      refresh();
+    });
+  }
+}
+
+function bindNum(id, apply){
+  const e = $(id);
+  if (!e) return;
+  e.addEventListener('focus', ()=> pushHistory());
+  e.addEventListener('input', ()=>{
+    const v = parseFloat(e.value);
+    if (!isNaN(v)) apply(v);
+  });
+}
+
+function syncProps(force){
+  const key = selection.length
+    ? selection.map(selKey).sort().join('|')
+    : 'none';
+  if (force || key !== propsKey){
+    propsKey = key;
+    buildProps();
+  }
+  updatePropsLive();
+}
+
+function updatePropsLive(){
+  if (selection.length !== 1) return;
+  const sel = selection[0];
+  const o = findObj(sel.kind, sel.id);
+  if (!o) return;
+
+  if (sel.kind === 'force'){
+    const el = $('pf-sol');
+    if (el){
+      if (o.unknown && o.solved !== undefined){
+        el.innerHTML = `Solved magnitude: <b>${fmt(o.solved)}</b>` +
+          (o.solved < 0 ? ' <span style="color:#ffb020">(direction reversed)</span>' : '');
+      } else {
+        el.innerHTML = '';
+      }
+    }
+  }
+
+  if (sel.kind === 'member'){
+    const el = $('pm-force');
+    if (el){
+      const F = (trussResult && trussResult.ok) ? trussResult.memberForces.get(o.id) : undefined;
+      if (F !== undefined){
+        const t = F >= 0;
+        el.innerHTML = `Axial force: <b>${fmt(Math.abs(F))}</b> ` +
+          `<span style="color:${t?'#ff8a65':'#64b5f6'}">${t?'Tension':'Compression'}</span>`;
+      } else {
+        el.innerHTML = '<span style="color:#6d7f92">Axial force: —</span>';
+      }
+    }
+  }
+
+  if (sel.kind === 'support'){
+    const el = $('ps-sol');
+    if (el){
+      if (o.react){
+        const parts = [];
+        if (o.react.Rx !== undefined) parts.push(`Rx = ${fmt(o.react.Rx)}`);
+        if (o.react.Ry !== undefined) parts.push(`Ry = ${fmt(o.react.Ry)}`);
+        if (o.react.M  !== undefined) parts.push(`M = ${fmt(o.react.M)}`);
+        el.innerHTML = parts.join(' · ');
+      } else {
+        el.innerHTML = '';
+      }
+    }
+  }
+}
+
+(function initDrag(){
+  const win = $('propsWin'), head = $('propsHead');
+  let dragging = false, ox = 0, oy = 0;
+  head.addEventListener('mousedown', e=>{
+    if (e.button !== 0) return;
+    dragging = true;
+    const r = win.getBoundingClientRect();
+    const pr = win.parentElement.getBoundingClientRect();
+    win.style.left = (r.left - pr.left) + 'px';
+    win.style.top  = (r.top  - pr.top)  + 'px';
+    win.style.right = 'auto';
+    ox = e.clientX - r.left;
+    oy = e.clientY - r.top;
+    e.preventDefault();
+  });
+  window.addEventListener('mousemove', e=>{
+    if (!dragging) return;
+    const pr = win.parentElement.getBoundingClientRect();
+    let x = e.clientX - pr.left - ox;
+    let y = e.clientY - pr.top  - oy;
+    x = Math.max(0, Math.min(pr.width  - win.offsetWidth,  x));
+    y = Math.max(0, Math.min(pr.height - win.offsetHeight, y));
+    win.style.left = x + 'px';
+    win.style.top  = y + 'px';
+  });
+  window.addEventListener('mouseup', ()=> dragging = false);
+})();
+
+/* =====================================================================
+   HIT TESTING
+   ===================================================================== */
+function hitTest(sp){
+  for (let i = forces.length-1; i >= 0; i--){
+    const f = forces[i];
+    const g = forceGeom(f);
+    if (Math.hypot(sp.x-g.p.x, sp.y-g.p.y) < 14) return {kind:'force', id:f.id};
+    if (distToSeg(sp, g.tail, g.tip) < 8)        return {kind:'force', id:f.id};
+  }
+  for (let i = supports.length-1; i >= 0; i--){
+    const s = supports[i];
+    const p = w2s(s);
+    if (Math.hypot(sp.x-p.x, sp.y-p.y) < 16) return {kind:'support', id:s.id};
+    if (sp.x > p.x-20 && sp.x < p.x+20 && sp.y > p.y && sp.y < p.y+30)
+      return {kind:'support', id:s.id};
+  }
+  for (let i = members.length-1; i >= 0; i--){
+    const m = members[i];
+    const a = w2s({x:m.x1,y:m.y1}), b = w2s({x:m.x2,y:m.y2});
+    if (Math.hypot(sp.x-a.x, sp.y-a.y) < 10) return {kind:'member', id:m.id};
+    if (Math.hypot(sp.x-b.x, sp.y-b.y) < 10) return {kind:'member', id:m.id};
+    if (distToSeg(sp, a, b) < 9)             return {kind:'member', id:m.id};
+  }
+  return null;
+}
+
+/* =====================================================================
+   TOOLS
+   ===================================================================== */
+function setTool(t){
+  if (tool === t) return;
+  tool = t;
+  pending = null;
+  if (t === 'force') showDyn('force');
+  else hideDyn();
+
+  document.querySelectorAll('.tool').forEach(b=>{
+    b.classList.toggle('active', b.dataset.tool === t);
+  });
+  canvas.style.cursor = (t === 'select') ? 'default' : 'none';
+  syncProps(false);
+  refresh();
+}
+
+document.querySelectorAll('.tool').forEach(btn=>{
+  btn.addEventListener('click', ()=> setTool(btn.dataset.tool));
+});
+
+/* =====================================================================
+   COPY / PASTE
+   ===================================================================== */
+function copySelection(){
+  if (selection.length === 0) return;
+  const items = {members:[], forces:[], supports:[]};
+  for (const s of selection){
+    const o = findObj(s.kind, s.id);
+    if (!o) continue;
+    if (s.kind === 'member')  items.members.push({...o});
+    if (s.kind === 'force')   items.forces.push({...o, solved: undefined});
+    if (s.kind === 'support') items.supports.push({...o, react: undefined});
+  }
+  clipboard = items;
+  const total = items.members.length + items.forces.length + items.supports.length;
+  if (total) updateStatus({status:'ok', title:'Copied', html:`${total} item(s) copied to clipboard.`});
+}
+
+function pasteClipboard(){
+  if (!clipboard) return;
+  const total = clipboard.members.length + clipboard.forces.length + clipboard.supports.length;
+  if (total === 0) return;
+  pushHistory();
+  const offset = 24 / cam.zoom;
+  const newSel = [];
+
+  for (const m of clipboard.members){
+    const nm = {id:nextId++, x1:m.x1+offset, y1:m.y1+offset, x2:m.x2+offset, y2:m.y2+offset};
+    members.push(nm);
+    newSel.push({kind:'member', id:nm.id});
+  }
+  for (const f of clipboard.forces){
+    const nf = {id:nextId++, x:f.x+offset, y:f.y+offset,
+                angle:f.angle, mag:f.mag, unknown:f.unknown, solved:undefined};
+    forces.push(nf);
+    newSel.push({kind:'force', id:nf.id});
+  }
+  for (const s of clipboard.supports){
+    const ns = {id:nextId++, x:s.x+offset, y:s.y+offset,
+                type:s.type, angle:s.angle ?? 90,
+                manual: !!s.manual,
+                mRx: s.mRx||0, mRy: s.mRy||0, mR: s.mR||0, mM: s.mM||0,
+                react: undefined};
+    supports.push(ns);
+    newSel.push({kind:'support', id:ns.id});
+  }
+  selection = newSel;
+  syncProps(true);
+  refresh();
+}
+
+/* =====================================================================
+   SAVE / LOAD (image underlay is not persisted — re-import if needed)
+   ===================================================================== */
+function serializeScene(){
+  return {
+    format: 'statics-studio',
+    version: 1,
+    nextId: nextId,
+    camera: {x: cam.x, y: cam.y, zoom: cam.zoom},
+    members: members.map(m => ({
+      id: m.id, x1: m.x1, y1: m.y1, x2: m.x2, y2: m.y2
+    })),
+    forces: forces.map(f => ({
+      id: f.id, x: f.x, y: f.y,
+      angle: f.angle, mag: f.mag, unknown: !!f.unknown
+    })),
+    supports: supports.map(s => ({
+      id: s.id, x: s.x, y: s.y,
+      type: s.type,
+      angle: s.angle ?? 90,
+      manual: !!s.manual,
+      mRx: s.mRx || 0, mRy: s.mRy || 0,
+      mR:  s.mR  || 0, mM:  s.mM  || 0
+    }))
+  };
+}
+
+function saveScene(){
+  try {
+    const data = serializeScene();
+    const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    const ts   = new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-');
+    a.href     = url;
+    a.download = `truss-${ts}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    updateStatus({status:'ok', title:'Saved',
+      html:`Downloaded <b>${a.download}</b> (${members.length} members, `+
+           `${forces.length} forces, ${supports.length} supports).`});
+  } catch (err){
+    updateStatus({status:'bad', title:'Save failed', html:String(err.message || err)});
+  }
+}
+
+function loadSceneFile(file){
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    try {
+      const data = JSON.parse(ev.target.result);
+      if (!data || typeof data !== 'object') throw new Error('Not a valid JSON object.');
+      if (!Array.isArray(data.members))  throw new Error('Missing "members" array.');
+      if (!Array.isArray(data.forces))   throw new Error('Missing "forces" array.');
+      if (!Array.isArray(data.supports)) throw new Error('Missing "supports" array.');
+
+      const newMembers = data.members.map(m => ({
+        id: Number(m.id),
+        x1: Number(m.x1), y1: Number(m.y1),
+        x2: Number(m.x2), y2: Number(m.y2)
+      }));
+      const newForces = data.forces.map(f => ({
+        id: Number(f.id),
+        x: Number(f.x), y: Number(f.y),
+        angle: Number(f.angle), mag: Number(f.mag),
+        unknown: !!f.unknown
+      }));
+      const newSupports = data.supports.map(s => ({
+        id: Number(s.id),
+        x: Number(s.x), y: Number(s.y),
+        type: String(s.type),
+        angle: Number(s.angle ?? 90),
+        manual: !!s.manual,
+        mRx: Number(s.mRx || 0), mRy: Number(s.mRy || 0),
+        mR:  Number(s.mR  || 0), mM:  Number(s.mM  || 0)
+      }));
+
+      const isFin = v => typeof v === 'number' && isFinite(v);
+      for (const m of newMembers){
+        if (![m.id, m.x1, m.y1, m.x2, m.y2].every(isFin)) throw new Error('Invalid member data (NaN).');
+      }
+      for (const f of newForces){
+        if (![f.id, f.x, f.y, f.angle, f.mag].every(isFin)) throw new Error('Invalid force data (NaN).');
+      }
+      for (const s of newSupports){
+        if (![s.id, s.x, s.y, s.angle].every(isFin)) throw new Error('Invalid support data (NaN).');
+        if (!['pin', 'roller', 'fixed'].includes(s.type))
+          throw new Error('Invalid support type: ' + s.type);
+      }
+
+      pushHistory();
+      members  = newMembers;
+      forces   = newForces;
+      supports = newSupports;
+
+      let maxId = 0;
+      members.forEach(m => { if (m.id > maxId) maxId = m.id; });
+      forces.forEach(f => { if (f.id > maxId) maxId = f.id; });
+      supports.forEach(s => { if (s.id > maxId) maxId = s.id; });
+      nextId = Math.max(Number(data.nextId) || 0, maxId + 1);
+
+      if (data.camera && typeof data.camera === 'object'){
+        cam.x = Number(data.camera.x) || 0;
+        cam.y = Number(data.camera.y) || 0;
+        cam.zoom = Math.max(0.05, Math.min(20, Number(data.camera.zoom) || 1));
+      }
+
+      selection = [];
+      pending = null;
+      drag = null;
+      marquee = null;
+      hideDyn();
+      syncProps(true);
+      refresh();
+
+      updateStatus({status:'ok', title:'Loaded',
+        html:`Loaded <b>${file.name}</b> — ${members.length} members, `+
+             `${forces.length} forces, ${supports.length} supports.`});
+    } catch (err){
+      updateStatus({status:'bad', title:'Load failed', html:String(err.message || err)});
+    }
+  };
+  reader.readAsText(file);
+}
+
+/* =====================================================================
+   MOUSE EVENTS
+   ===================================================================== */
+canvas.addEventListener('contextmenu', e=>{
+  e.preventDefault();
+  if (pending) cancelPlacement();
+});
+
+function getMouse(e){
+  const r = canvas.getBoundingClientRect();
+  return {x: e.clientX - r.left, y: e.clientY - r.top};
+}
+
+function startMoveDrag(startSnap){
+  const items = [];
+  for (const s of selection){
+    const o = findObj(s.kind, s.id);
+    if (!o) continue;
+    if (s.kind === 'member'){
+      items.push({kind:'member', ref:o, orig:{x1:o.x1,y1:o.y1,x2:o.x2,y2:o.y2}});
+    } else {
+      items.push({kind:s.kind, ref:o, orig:{x:o.x, y:o.y}});
+    }
+  }
+  return {mode:'move', startSnap, items};
+}
+
+canvas.addEventListener('mousedown', e=>{
+  const sp = getMouse(e);
+  lastScreen = sp;
+
+  if (e.button === 1 || (e.button === 0 && spaceHeld)){
+    panning = {sx:sp.x, sy:sp.y, cx:cam.x, cy:cam.y};
+    e.preventDefault();
+    return;
+  }
+  if (e.button !== 0) return;
+
+  const raw = s2w(sp);
+  rawWorld = raw;
+  const snap = snapPoint(raw, null);
+  mouseWorld = {x:snap.x, y:snap.y};
+
+  if (tool === 'select'){
+    const hit = hitTest(sp);
+    const additive = e.shiftKey || e.ctrlKey || e.metaKey;
+
+    if (hit){
+      const already = isSelected(hit.kind, hit.id);
+
+      if (additive){
+        if (already) selection = selection.filter(s=>!(s.kind===hit.kind && s.id===hit.id));
+        else         selection = selection.concat([hit]);
+        syncProps(true);
+        refresh();
+        return;
+      }
+
+      if (!already){
+        selection = [hit];
+        syncProps(true);
+      }
+
+      let handled = false;
+      if (selection.length === 1 && selection[0].kind === 'member'){
+        const m = findObj('member', selection[0].id);
+        const a = w2s({x:m.x1,y:m.y1}), b = w2s({x:m.x2,y:m.y2});
+        const tolH = 10;
+        if (Math.hypot(sp.x-a.x, sp.y-a.y) < tolH){
+          pushHistory();
+          drag = {mode:'end-a', ref:m};
+          handled = true;
+        } else if (Math.hypot(sp.x-b.x, sp.y-b.y) < tolH){
+          pushHistory();
+          drag = {mode:'end-b', ref:m};
+          handled = true;
+        }
+      }
+      if (!handled){
+        pushHistory();
+        drag = startMoveDrag({x:snap.x, y:snap.y});
+      }
+      syncProps(true);
+      refresh();
+      return;
+    }
+
+    if (!additive) selection = [];
+    marquee = {x0:sp.x, y0:sp.y, x1:sp.x, y1:sp.y, active:false};
+    syncProps(true);
+    refresh();
+    return;
+  }
+
+  if (tool === 'member'){
+    if (!pending){
+      pending = {x:mouseWorld.x, y:mouseWorld.y};
+      showDyn('member');
+      updateDynLive();
+    } else {
+      placeMember();
+    }
+    return;
+  }
+
+  if (tool === 'force'){
+    placeForce(mouseWorld);
+    return;
+  }
+
+  if (tool === 'pin' || tool === 'roller' || tool === 'fixed'){
+    pushHistory();
+    const s = {id:nextId++, x:mouseWorld.x, y:mouseWorld.y, type:tool, angle:90,
+               manual:false, mRx:0, mRy:0, mR:0, mM:0};
+    supports.push(s);
+    selection = [{kind:'support', id:s.id}];
+    syncProps(true);
+    refresh();
+    return;
+  }
+
+  if (tool === 'erase'){
+    const hit = hitTest(sp);
+    if (hit){
+      pushHistory();
+      if (hit.kind === 'member')  members  = members.filter(m=>m.id!==hit.id);
+      if (hit.kind === 'force')   forces   = forces.filter(f=>f.id!==hit.id);
+      if (hit.kind === 'support') supports = supports.filter(s=>s.id!==hit.id);
+      selection = selection.filter(s=>!(s.kind===hit.kind && s.id===hit.id));
+      syncProps(true);
+      refresh();
+    }
+    return;
+  }
+});
+
+canvas.addEventListener('mousemove', e=>{
+  const sp = getMouse(e);
+  lastScreen = sp;
+
+  if (panning){
+    cam.x = panning.cx - (sp.x - panning.sx)/cam.zoom;
+    cam.y = panning.cy + (sp.y - panning.sy)/cam.zoom;
+    draw();
+    return;
+  }
+
+  const raw = s2w(sp);
+  rawWorld = raw;
+
+  if (marquee){
+    marquee.x1 = sp.x;
+    marquee.y1 = sp.y;
+    if (Math.hypot(marquee.x1-marquee.x0, marquee.y1-marquee.y0) > 4) marquee.active = true;
+    draw();
+    return;
+  }
+
+  if (drag){
+    if (drag.mode === 'move'){
+      const s = snapPoint(raw, null);
+      const dx = s.x - drag.startSnap.x;
+      const dy = s.y - drag.startSnap.y;
+      for (const it of drag.items){
+        if (it.kind === 'member'){
+          it.ref.x1 = it.orig.x1 + dx; it.ref.y1 = it.orig.y1 + dy;
+          it.ref.x2 = it.orig.x2 + dx; it.ref.y2 = it.orig.y2 + dy;
+        } else {
+          it.ref.x = it.orig.x + dx;
+          it.ref.y = it.orig.y + dy;
+        }
+      }
+      mouseWorld = {x:s.x, y:s.y};
+      snapInfo = s;
+    } else {
+      const m = drag.ref;
+      const exclude = {kind:'member', id:m.id};
+      const other = drag.mode === 'end-a' ? {x:m.x2,y:m.y2} : {x:m.x1,y:m.y1};
+      let target;
+      if (shiftHeld || snapCfg.ortho){
+        target = applyOrtho(raw, other);
+        snapInfo = {x:target.x, y:target.y, type:'ortho'};
+      } else {
+        const s = snapPoint(raw, exclude);
+        target = {x:s.x, y:s.y};
+        snapInfo = s;
+      }
+      if (drag.mode === 'end-a'){ m.x1 = target.x; m.y1 = target.y; }
+      else                      { m.x2 = target.x; m.y2 = target.y; }
+      mouseWorld = target;
+    }
+    refresh();
+    return;
+  }
+
+  const orthoOn = shiftHeld || snapCfg.ortho;
+  if (orthoOn && tool === 'member' && pending){
+    const t = applyOrtho(raw, pending);
+    mouseWorld = t;
+    snapInfo = {x:t.x, y:t.y, type:'ortho'};
+  } else {
+    const s = snapPoint(raw, null);
+    mouseWorld = {x:s.x, y:s.y};
+    snapInfo = s;
+  }
+
+  updateDynLive();
+  positionDyn();
+  draw();
+});
+
+window.addEventListener('mouseup', e=>{
+  if (panning){ panning = null; return; }
+
+  if (marquee){
+    if (marquee.active){
+      const x0 = Math.min(marquee.x0, marquee.x1), x1 = Math.max(marquee.x0, marquee.x1);
+      const y0 = Math.min(marquee.y0, marquee.y1), y1 = Math.max(marquee.y0, marquee.y1);
+      const inside = p => p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1;
+
+      for (const m of members){
+        const pts = [
+          w2s({x:m.x1,y:m.y1}),
+          w2s({x:m.x2,y:m.y2}),
+          w2s({x:(m.x1+m.x2)/2, y:(m.y1+m.y2)/2})
+        ];
+        if (pts.some(inside) && !isSelected('member', m.id))
+          selection.push({kind:'member', id:m.id});
+      }
+      for (const f of forces){
+        if (inside(w2s(f)) && !isSelected('force', f.id))
+          selection.push({kind:'force', id:f.id});
+      }
+      for (const s of supports){
+        if (inside(w2s(s)) && !isSelected('support', s.id))
+          selection.push({kind:'support', id:s.id});
+      }
+      syncProps(true);
+      refresh();
+    }
+    marquee = null;
+    draw();
+    return;
+  }
+
+  if (drag){
+    drag = null;
+    syncProps(true);
+    refresh();
+  }
+});
+
+canvas.addEventListener('wheel', e=>{
+  e.preventDefault();
+  const sp = getMouse(e);
+  const before = s2w(sp);
+  const factor = Math.exp(-e.deltaY * 0.0015);
+  cam.zoom = Math.max(0.05, Math.min(20, cam.zoom * factor));
+  const after = s2w(sp);
+  cam.x += before.x - after.x;
+  cam.y += before.y - after.y;
+  draw();
+}, {passive:false});
+
+/* =====================================================================
+   KEYBOARD
+   ===================================================================== */
+window.addEventListener('keydown', e=>{
+  if (e.key === 'Shift') shiftHeld = true;
+  if (e.code === 'Space'){
+    spaceHeld = true;
+    const tg = (e.target.tagName || '').toLowerCase();
+    if (tg !== 'input' && tg !== 'textarea') e.preventDefault();
+  }
+
+  const tag = (e.target.tagName || '').toLowerCase();
+  const inField = (tag === 'input' || tag === 'textarea' || tag === 'select');
+  const ctrl = e.ctrlKey || e.metaKey;
+  const k = e.key.toLowerCase();
+
+  if (!inField && ctrl && k === 'z'){
+    e.preventDefault();
+    if (e.shiftKey) redo(); else undo();
+    return;
+  }
+  if (!inField && ctrl && k === 'y'){
+    e.preventDefault();
+    redo();
+    return;
+  }
+  if (!inField && ctrl && k === 'c'){
+    e.preventDefault();
+    copySelection();
+    return;
+  }
+  if (!inField && ctrl && k === 'v'){
+    e.preventDefault();
+    pasteClipboard();
+    return;
+  }
+  if (!inField && ctrl && k === 's'){
+    e.preventDefault();
+    saveScene();
+    return;
+  }
+  if (!inField && ctrl && k === 'o'){
+    e.preventDefault();
+    $('fileInput').click();
+    return;
+  }
+  if (!inField && ctrl && k === 'a' && tool === 'select'){
+    e.preventDefault();
+    selection = [];
+    members.forEach(m => selection.push({kind:'member', id:m.id}));
+    forces.forEach(f => selection.push({kind:'force', id:f.id}));
+    supports.forEach(s => selection.push({kind:'support', id:s.id}));
+    syncProps(true);
+    refresh();
+    return;
+  }
+
+  if (inField) return;
+
+  if (dyn.visible && /^[0-9.\-]$/.test(e.key)){
+    e.preventDefault();
+    dynMag.focus();
+    dynMag.value = e.key;
+    dynMag.setSelectionRange(1, 1);
+    dyn.magTouched = true;
+    updateLockClasses();
+    draw();
+    return;
+  }
+  if (e.key === 'Enter' && dyn.visible){
+    e.preventDefault();
+    commitPlacement();
+    return;
+  }
+
+  const map = {v:'select', m:'member', f:'force', p:'pin', r:'roller', d:'fixed', e:'erase'};
+  if (map[k]){ setTool(map[k]); e.preventDefault(); return; }
+
+  if ((e.key === 'Delete' || e.key === 'Backspace') && selection.length){
+    pushHistory();
+    const keys = new Set(selection.map(selKey));
+    members  = members.filter(m=>!keys.has('member:'+m.id));
+    forces   = forces.filter(f=>!keys.has('force:'+f.id));
+    supports = supports.filter(s=>!keys.has('support:'+s.id));
+    selection = [];
+    syncProps(true);
+    refresh();
+    e.preventDefault();
+    return;
+  }
+
+  if (e.key === 'Escape'){
+    pending = null;
+    hideDyn();
+    selection = [];
+    marquee = null;
+    syncProps(true);
+    refresh();
+  }
+});
+
+window.addEventListener('keyup', e=>{
+  if (e.key === 'Shift') shiftHeld = false;
+  if (e.code === 'Space') spaceHeld = false;
+});
+
+/* =====================================================================
+   CHECKBOXES
+   ===================================================================== */
+function bindCheck(id, fn){
+  const e = $(id);
+  if (!e) return;
+  e.addEventListener('change', ()=>{ fn(e.checked); refresh(); });
+}
+bindCheck('snap-grid',  v=> snapCfg.grid = v);
+bindCheck('snap-end',   v=> snapCfg.endpoint = v);
+bindCheck('snap-mid',   v=> snapCfg.midpoint = v);
+bindCheck('snap-align', v=> snapCfg.align = v);
+bindCheck('snap-ortho', v=> snapCfg.ortho = v);
+bindCheck('show-mf',    v=> showMemberForces = v);
+bindCheck('show-react', v=> showSupportReactions = v);
+
+/* =====================================================================
+   BUTTONS
+   ===================================================================== */
+$('btn-undo').addEventListener('click', undo);
+$('btn-redo').addEventListener('click', redo);
+$('btn-copy').addEventListener('click', copySelection);
+$('btn-paste').addEventListener('click', pasteClipboard);
+$('btn-save').addEventListener('click', saveScene);
+$('btn-load').addEventListener('click', ()=> $('fileInput').click());
+$('fileInput').addEventListener('change', e => {
+  const f = e.target.files && e.target.files[0];
+  if (f) loadSceneFile(f);
+  e.target.value = '';
+});
+
+/* --- image underlay (BETA) --- */
+$('btn-import-img').addEventListener('click', ()=> $('imageInput').click());
+$('imageInput').addEventListener('change', e => {
+  const f = e.target.files && e.target.files[0];
+  if (f) loadImageFile(f);
+  e.target.value = '';
+});
+$('show-img').addEventListener('change', e=>{
+  if (bgImage) bgImage.visible = e.target.checked;
+  draw();
+});
+$('det-sens').addEventListener('input', e=>{
+  detSensitivity = Math.max(1, Math.min(10, parseInt(e.target.value, 10) || 5));
+});
+$('btn-detect').addEventListener('click', ()=>{
+  if (!bgImage){
+    updateStatus({status:'warn', title:'No image',
+      html:'Import an image underlay first.'});
+    return;
+  }
+  const st = $('img-status');
+  st.textContent = 'Detecting…';
+  /* Let the UI update, then run the (synchronous) detection */
+  setTimeout(()=>{
+    try {
+      imageProposals = detectTrussFromImage();
+      updateImageUI();
+      if (imageProposals.length){
+        updateStatus({status:'warn',
+          title:`Detection: ${imageProposals.length} line(s)`,
+          html:'Review the yellow dashed proposals on the canvas, then click '+
+               '<b>Accept</b> or <b>Discard</b>. Adjust <b>Sens</b> if needed.'});
+      } else {
+        updateStatus({status:'warn', title:'Detection: nothing found',
+          html:'Try a cleaner image, increase <b>Sens</b>, or trace the truss manually.'});
+      }
+      draw();
+    } catch (err){
+      updateImageUI();
+      updateStatus({status:'bad', title:'Detection failed',
+        html:String(err.message || err)});
+    }
+  }, 30);
+});
+$('btn-accept-det').addEventListener('click', acceptProposals);
+$('btn-discard-det').addEventListener('click', discardProposals);
+$('btn-clear-img').addEventListener('click', clearImage);
+
+/* --- scene buttons --- */
+$('btn-clear').addEventListener('click', ()=>{
+  pushHistory();
+  members = []; forces = []; supports = [];
+  selection = []; pending = null;
+  imageProposals = [];
+  hideDyn();
+  updateImageUI();
+  syncProps(true);
+  refresh();
+});
+
+$('btn-demo').addEventListener('click', ()=>{
+  pushHistory();
+  members = []; forces = []; supports = [];
+  selection = []; pending = null;
+  imageProposals = [];
+  hideDyn();
+
+  members.push({id:nextId++, x1:0,   y1:0, x2:100, y2:0});
+  members.push({id:nextId++, x1:100, y1:0, x2:50,  y2:80});
+  members.push({id:nextId++, x1:50,  y1:80, x2:0,  y2:0});
+
+  supports.push({id:nextId++, x:0,   y:0, type:'pin',    angle:90,
+                 manual:false, mRx:0, mRy:0, mR:0, mM:0});
+  supports.push({id:nextId++, x:100, y:0, type:'roller', angle:90,
+                 manual:false, mRx:0, mRy:0, mR:0, mM:0});
+
+  forces.push({id:nextId++, x:50, y:80, angle:-90, mag:40, unknown:false});
+
+  cam.x = 50; cam.y = 30; cam.zoom = 3.2;
+
+  updateImageUI();
+  syncProps(true);
+  refresh();
+});
+
+/* =====================================================================
+   BOOT
+   ===================================================================== */
+resize();
+updateImageUI();
+syncProps(true);
+refresh();
+updateHistButtons();
+</script>
+</body>
+</html>

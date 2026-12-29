@@ -1,0 +1,1817 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Trebuchet Rotational Dynamics — Pro</title>
+    <style>
+        /* ... (all styles unchanged except baby-mode overrides) ... */
+        :root {
+            --bg: #cfeef8;
+            --ink: #17313b;
+            --panel: #f7fcfe;
+            --line: #8bbbc9;
+            --accent: #2386a8;
+            --ok: #21874b;
+            --bad: #c13b3b;
+            --muted: #66818a;
+            --card-radius: 16px;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: Inter, Segoe UI, Arial, sans-serif;
+            color: var(--ink);
+            background: linear-gradient(135deg, #dff6fc, #bfe5f0);
+            min-height: 100vh;
+        }
+        header {
+            padding: 16px 20px;
+            background: #e9f9fdde;
+            border-bottom: 1px solid var(--line);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            position: sticky;
+            top: 0;
+            z-index: 5;
+            backdrop-filter: blur(6px);
+        }
+        h1 { font-size: 20px; margin: 0; }
+        .sub { font-size: 12px; opacity: .72; margin-top: 3px; }
+        .header-buttons { display: flex; gap: 8px; align-items: center; }
+        button {
+            border: 1px solid #70aabd;
+            background: #fff;
+            border-radius: 9px;
+            padding: 9px 13px;
+            cursor: pointer;
+            color: var(--ink);
+            font-weight: 700;
+            transition: .15s;
+        }
+        button:hover { background: #eefaff; }
+        .mode-btn { background: #e5f3f7; border-color: #6fa5b5; }
+        .mode-btn:hover { background: #d0eaf0; }
+        .layout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            max-width: 1280px;
+            margin: 18px auto;
+            padding: 0 16px;
+        }
+        .card {
+            background: #f7fcfdf2;
+            border: 1px solid #9bc5d0;
+            border-radius: var(--card-radius);
+            box-shadow: 0 7px 24px #4b83931a;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        .card h2 {
+            font-size: 17px;
+            margin: 0;
+            padding: 13px 16px;
+            border-bottom: 1px solid #c0dce3;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .card h2 input {
+            font: inherit;
+            border: 1px solid #b0ced8;
+            border-radius: 6px;
+            padding: 2px 8px;
+            width: 140px;
+            background: #fff;
+            color: var(--ink);
+        }
+        .body { padding: 15px; flex: 1; display: flex; flex-direction: column; }
+
+        .diagram {
+            height: 190px;
+            position: relative;
+            background: linear-gradient(#d7f4fb, #c9eaf2);
+            border-bottom: 1px solid #a9d0d9;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+        .diagram canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 2;
+        }
+        .diagram canvas.active { pointer-events: auto; }
+        .watermark {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: .10;
+            font-size: 64px;
+            font-weight: 900;
+            letter-spacing: 6px;
+            pointer-events: none;
+            user-select: none;
+            color: #2f5f6b;
+            z-index: 0;
+        }
+        .diagram-legend {
+            position: absolute;
+            bottom: 6px;
+            left: 8px;
+            font-size: 9px;
+            background: #ffffffcc;
+            padding: 3px 10px;
+            border-radius: 6px;
+            display: flex;
+            gap: 14px;
+            z-index: 3;
+            pointer-events: none;
+        }
+        .diagram-legend span { display: inline-flex; align-items: center; gap: 5px; }
+        .diagram-legend .swatch {
+            display: inline-block;
+            width: 14px;
+            height: 10px;
+            border-radius: 2px;
+            border: 1px solid #455055;
+        }
+        .diagram-legend .swatch.cw { background: #46565b; }
+        .diagram-legend .swatch.load { background: #7a4a3a; }
+        .play-btn, .reset-btn {
+            position: absolute;
+            bottom: 8px;
+            z-index: 4;
+            padding: 4px 16px;
+            font-size: 13px;
+            border-radius: 20px;
+            background: #2386a8ee;
+            color: #fff;
+            border: none;
+            box-shadow: 0 3px 10px #17313b44;
+            cursor: pointer;
+            font-weight: 700;
+            pointer-events: auto;
+            transition: .2s;
+        }
+        .play-btn:hover, .reset-btn:hover { background: #1d7290; transform: scale(1.03); }
+        .play-btn.running { background: #c13b3bee; }
+        .play-btn.running:hover { background: #a83232; }
+        .play-btn { right: 12px; }
+        .reset-btn { right: 90px; background: #5b7b85; }
+        .reset-btn:hover { background: #4a6670; }
+
+        .details-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 7px;
+            font-size: 12px;
+            margin-bottom: 10px;
+        }
+        .detail-box {
+            padding: 7px 8px;
+            border: 1px solid #c6e0e7;
+            border-radius: 8px;
+            background: #f9fdfe;
+        }
+        .detail-box label { display: block; font-size: 10px; font-weight: 700; color: var(--muted); margin-bottom: 2px; }
+        .detail-box .input-row {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            flex-wrap: wrap;
+        }
+        .detail-box .input-row input[type="number"] {
+            width: 58px;
+            padding: 4px 4px;
+            border: 1px solid #9fc6d0;
+            border-radius: 5px;
+            font: inherit;
+            font-size: 11px;
+            background: #fff;
+        }
+        .detail-box .input-row input[type="text"] {
+            width: 80px;
+            padding: 4px 4px;
+            border: 1px solid #9fc6d0;
+            border-radius: 5px;
+            font: inherit;
+            font-size: 11px;
+            background: #fff;
+        }
+        .detail-box .input-row .unit { font-size: 10px; color: var(--muted); }
+        .detail-box.beam-box { grid-column: 1 / 3; }
+        .detail-box.pivot-box { grid-column: 3 / 4; }
+
+        .mass-group {
+            border: 1px solid #c6e0e7;
+            border-radius: 10px;
+            background: #f6fbfd;
+            padding: 8px 10px;
+            margin-bottom: 6px;
+        }
+        .mass-group .mass-group-title {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--muted);
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .mass-group .mass-group-title input {
+            font: inherit;
+            font-weight: 700;
+            border: 1px solid #b0ced8;
+            border-radius: 4px;
+            padding: 1px 6px;
+            width: 100px;
+            background: #fff;
+            color: var(--ink);
+        }
+        .mass-entries { display: flex; flex-direction: column; gap: 3px; }
+        .mass-entry {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 10px;
+            padding: 3px 6px;
+            background: #ffffffd0;
+            border-radius: 6px;
+            border: 1px solid #daeaf0;
+            flex-wrap: wrap;
+        }
+        .mass-entry .me-label { font-weight: 600; min-width: 20px; font-size: 10px; color: var(--muted); }
+        .mass-entry input[type="text"] {
+            width: 50px;
+            padding: 2px 4px;
+            border: 1px solid #b8d4dd;
+            border-radius: 4px;
+            font: inherit;
+            font-size: 10px;
+            background: #fff;
+        }
+        .mass-entry input[type="number"] {
+            width: 44px;
+            padding: 2px 4px;
+            border: 1px solid #b8d4dd;
+            border-radius: 4px;
+            font: inherit;
+            font-size: 10px;
+            background: #fff;
+        }
+        .mass-entry .unit-tag { font-size: 8px; color: var(--muted); }
+        .mass-entry .del-btn {
+            background: #fee8e8;
+            border: 1px solid #dba8a8;
+            border-radius: 4px;
+            padding: 0 5px;
+            font-size: 11px;
+            cursor: pointer;
+            color: #a33;
+            font-weight: 700;
+            line-height: 16px;
+        }
+        .mass-entry .del-btn:hover { background: #fcd5d5; }
+
+        .add-bar {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 22px;
+            border: 2px dashed #8bbbc9;
+            border-radius: 6px;
+            background: #edf7fa;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 300;
+            color: var(--accent);
+            transition: .2s;
+            margin: 2px 0 0 0;
+            user-select: none;
+            width: 100%;
+        }
+        .add-bar:hover { background: #def2f8; border-color: var(--accent); }
+
+        .two-col-groups { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px; }
+
+        .stats-container {
+            margin-top: 12px;
+            border: 2px solid #b5d5de;
+            border-radius: 12px;
+            background: #f1fafd;
+            padding: 10px 12px;
+            flex: 1;
+        }
+        .stats-container .stats-title { font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 6px; letter-spacing: .3px; }
+        .stat-row {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 100px 40px;
+            gap: 4px;
+            align-items: center;
+            margin: 2px 0;
+            font-size: 10px;
+        }
+        .stat-row .stat-label {
+            color: var(--ink);
+            opacity: .85;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-size: 10px;
+        }
+        .stat-row input {
+            width: 100%;
+            padding: 3px 4px;
+            border: 1px solid #9fc6d0;
+            border-radius: 5px;
+            font: inherit;
+            font-size: 10px;
+            background: #fff;
+        }
+        .stat-row .mark { font-weight: 900; text-align: center; font-size: 13px; }
+        .stat-row .mark.ok { color: var(--ok); }
+        .stat-row .mark.bad { color: var(--bad); }
+        .stat-row .row-aftermark { display: flex; align-items: center; gap: 2px; justify-content: flex-end; }
+        .stat-row .solution-toggle {
+            width: 20px;
+            height: 20px;
+            padding: 0;
+            border-radius: 4px;
+            font-size: 9px;
+            border: 1px solid #9fc6d0;
+            background: #fff;
+            cursor: pointer;
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+        .gave-up .stat-row .solution-toggle { display: inline-flex; }
+        .solution-panel {
+            display: none;
+            grid-column: 1 / -1;
+            margin-top: 2px;
+            padding: 6px 8px;
+            border-left: 3px solid #79b8c6;
+            background: #f2fbfd;
+            border-radius: 6px;
+            font-size: 9px;
+            line-height: 1.5;
+        }
+        .solution-panel.open { display: block; }
+        .solution-panel .sol-title { font-weight: 800; margin-bottom: 2px; font-size: 10px; }
+        .solution-panel code { font-size: 9px; background: #e7f3f7; padding: 1px 4px; border-radius: 3px; }
+        .stat-total { font-weight: 800; border-top: 1px dashed #9fc6d0; padding-top: 4px; margin-top: 4px; }
+        .stat-subgroup { margin: 3px 0 2px 0; padding-left: 4px; border-left: 2px solid #c8dce3; }
+        .stat-subgroup .stat-label { font-weight: 600; color: var(--accent); }
+
+        .bottom { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+        .giveup { background: #fff4f0; border-color: #d6a79c; }
+        .restart { background: #edf9ef; border-color: #8dc59d; }
+
+        .drawer {
+            position: fixed;
+            right: 0;
+            top: 0;
+            width: min(420px, 94vw);
+            height: 100vh;
+            background: #f8fdff;
+            box-shadow: -10px 0 30px #244f5b33;
+            transform: translateX(102%);
+            transition: .25s;
+            z-index: 10;
+            padding: 18px;
+            overflow: auto;
+        }
+        .drawer.open { transform: none; }
+        .close { float: right; }
+        .overlay {
+            position: fixed;
+            inset: 0;
+            background: #17313b22;
+            display: none;
+            z-index: 9;
+        }
+        .overlay.show { display: block; }
+        .drawer-tabs { display: flex; gap: 6px; margin: 4px 0 14px; padding-right: 34px; }
+        .tab {
+            flex: 1;
+            border: 1px solid #a6cdd7;
+            background: #f5fbfd;
+            padding: 8px 9px;
+            border-radius: 8px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+        .tab.active { background: #dff5fb; border-color: #78b4c4; }
+        .formula {
+            border: 1px solid #bdd9e0;
+            border-radius: 10px;
+            padding: 10px;
+            margin: 8px 0;
+            background: #f3fbfd;
+        }
+        .formula b { display: block; margin-bottom: 5px; }
+        .formula code { font-size: 14px; }
+        .formula small { opacity: .72; }
+        .formula-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+        .mini {
+            padding: 4px 7px;
+            font-size: 10px;
+            border-radius: 7px;
+            background: #fff;
+            border: 1px solid #a6cdd7;
+            cursor: pointer;
+        }
+        .formula-variants { display: none; margin-top: 8px; padding-top: 7px; border-top: 1px dashed #b5d5dc; font-size: 11px; line-height: 1.45; }
+        .formula-variants.open { display: block; }
+        .formula-variants div { margin: 4px 0; }
+        .legend {
+            display: grid;
+            grid-template-columns: 46px 1fr;
+            gap: 8px;
+            padding: 9px 10px;
+            margin: 7px 0;
+            border: 1px solid #bdd9e0;
+            border-radius: 9px;
+            background: #f3fbfd;
+            font-size: 11px;
+            line-height: 1.4;
+        }
+        .legend b { font-size: 14px; text-align: center; }
+        .note { font-size: 11px; color: var(--muted); line-height: 1.45; }
+
+        #catMemeOverlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.85);
+            z-index: 999;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(6px);
+        }
+        #catMemeOverlay.show { display: flex; }
+        .cat-modal-box {
+            background: #0a0a0a;
+            border-radius: 20px;
+            overflow: hidden;
+            max-width: 720px;
+            width: 92vw;
+            box-shadow: 0 20px 80px #000000cc;
+            position: relative;
+        }
+        .cat-modal-box .cat-video-wrap {
+            position: relative;
+            padding-bottom: 56.25%;
+            height: 0;
+            background: #000;
+        }
+        .cat-modal-box .cat-video-wrap iframe,
+        .cat-modal-box .cat-video-wrap video {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border: none;
+            background: #000;
+        }
+        .cat-modal-box .cat-video-wrap video { object-fit: contain; background: #000; }
+        .cat-modal-box .cat-close-btn {
+            position: absolute;
+            top: 10px;
+            right: 14px;
+            z-index: 10;
+            background: #ffffffdd;
+            border: none;
+            border-radius: 50%;
+            width: 34px;
+            height: 34px;
+            font-size: 18px;
+            cursor: pointer;
+            color: #111;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: .2s;
+            box-shadow: 0 2px 12px #00000055;
+        }
+        .cat-modal-box .cat-close-btn:hover { background: #fff; transform: scale(1.06); }
+        .cat-modal-box .cat-label {
+            position: absolute;
+            bottom: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+            color: #fff;
+            background: #00000077;
+            padding: 4px 18px;
+            border-radius: 30px;
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: .4px;
+            backdrop-filter: blur(2px);
+            pointer-events: none;
+            white-space: nowrap;
+        }
+        .cat-error-msg {
+            position: absolute;
+            inset: 0;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            background: #1a1a1a;
+            font-size: 16px;
+            text-align: center;
+            padding: 20px;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .cat-error-msg.show { display: flex; }
+
+        /* BABY mode overrides: keep everything interactive */
+        .baby-mode .giveup,
+        .baby-mode .restart {
+            display: none !important;
+        }
+        .baby-mode .solution-toggle {
+            display: inline-flex !important;
+        }
+        /* ensure all inputs remain editable */
+        .baby-mode input {
+            pointer-events: auto !important;
+            background: #fff !important;
+            color: var(--ink) !important;
+            border-color: #9fc6d0 !important;
+        }
+        .baby-mode .add-bar,
+        .baby-mode .del-btn {
+            display: flex !important;
+        }
+
+        @media(max-width:900px) {
+            .layout { grid-template-columns: 1fr; }
+            .details-grid { grid-template-columns: 1fr 1fr; }
+            .detail-box.beam-box { grid-column: 1 / 3; }
+            .detail-box.pivot-box { grid-column: 1 / 3; }
+            .two-col-groups { grid-template-columns: 1fr; }
+        }
+        @media(max-width:550px) {
+            .details-grid { grid-template-columns: 1fr; }
+            .detail-box.beam-box { grid-column: 1 / 2; }
+            .detail-box.pivot-box { grid-column: 1 / 2; }
+            .stat-row { grid-template-columns: minmax(0,1fr) 70px 34px; }
+            .mass-entry { flex-wrap: wrap; gap: 2px; }
+            .cat-modal-box { width: 96vw; }
+            .reset-btn { right: 80px; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div>
+            <h1>⚙️ Trebuchet Rotational Dynamics — Pro</h1>
+            <div class="sub">Edit everything → diagram &amp; stats update live</div>
+        </div>
+        <div class="header-buttons">
+            <button class="mode-btn" id="modeToggleBtn" onclick="toggleMode()">Switch to SPECULATION MODE</button>
+            <button onclick="toggleFormulas()">📐 Formula Sheet</button>
+        </div>
+    </header>
+
+    <div class="layout" id="cards"></div>
+
+    <div class="overlay" id="overlay" onclick="toggleFormulas()"></div>
+    <aside class="drawer" id="drawer">
+        <button class="close" onclick="toggleFormulas()">✕</button>
+        <div class="drawer-tabs">
+            <button class="tab active" id="tab-formulas" onclick="showDrawerTab('formulas')">Formulas</button>
+            <button class="tab" id="tab-symbols" onclick="showDrawerTab('symbols')">Symbols</button>
+        </div>
+
+        <div id="drawer-formulas">
+            <h2>Formula Sheet</h2>
+
+            <div class="formula"><div class="formula-head"><b>Newton's 2nd law</b></div><code>ΣF = ma</code></div>
+
+            <div class="formula">
+                <div class="formula-head"><b>Rotational Newton's 2nd law</b><button class="mini" onclick="toggleFormula('torqueLaw')">Variants</button></div>
+                <code>Στ = Iα</code>
+                <div class="formula-variants" id="torqueLaw">
+                    <div><code>τ = rF sin θ</code> — torque from one force.</div>
+                    <div><code>τ = Fr</code> — when force is perpendicular.</div>
+                </div>
+            </div>
+
+            <div class="formula">
+                <div class="formula-head"><b>Torque</b><button class="mini" onclick="toggleFormula('torqueFormula')">Variants</button></div>
+                <code>τ = rF sin θ</code><br><small>Only the perpendicular component of force produces torque.</small>
+                <div class="formula-variants" id="torqueFormula">
+                    <div><code>F⊥ = F sin θ</code></div>
+                    <div><code>τ = rF⊥</code></div>
+                    <div><code>τ = Fd⊥</code> — perpendicular distance from pivot to line of action.</div>
+                </div>
+            </div>
+
+            <div class="formula"><b>Weight</b><br><code>W = mg</code></div>
+            <div class="formula"><b>Point-mass inertia</b><br><code>I = mr²</code></div>
+            <div class="formula"><b>Uniform rod about center</b><br><code>I<sub>CM</sub> = (1/12)mL²</code></div>
+            <div class="formula"><b>Parallel-axis theorem</b><br><code>I = I<sub>CM</sub> + md²</code><br><small>d = distance from CM to axis.</small></div>
+            <div class="formula"><b>Total inertia</b><br><code>I<sub>total</sub> = ΣI</code></div>
+
+            <div class="formula">
+                <div class="formula-head"><b>Angular acceleration</b><button class="mini" onclick="toggleFormula('alphaFormula')">Variants</button></div>
+                <code>α = Στ / I</code>
+                <div class="formula-variants" id="alphaFormula">
+                    <div><code>α = (ω<sub>f</sub> − ω<sub>i</sub>) / (t<sub>f</sub> − t<sub>i</sub>)</code></div>
+                    <div><code>α = Δω/Δt</code></div>
+                </div>
+            </div>
+
+            <div class="formula">
+                <div class="formula-head"><b>Linear acceleration</b><button class="mini" onclick="toggleFormula('linearAccelFormula')">Variants</button></div>
+                <code>a = Δv/Δt</code>
+                <div class="formula-variants" id="linearAccelFormula">
+                    <div><code>a = (v<sub>f</sub> − v<sub>i</sub>) / (t<sub>f</sub> − t<sub>i</sub>)</code></div>
+                    <div><code>a = v/t</code> — from rest, constant acceleration.</div>
+                </div>
+            </div>
+
+            <div class="formula"><b>Tangential speed</b><br><code>v = rω</code></div>
+            <div class="formula"><b>Tangential acceleration</b><br><code>a<sub>t</sub> = rα</code></div>
+            <div class="formula"><b>Centripetal acceleration</b><br><code>a<sub>c</sub> = v²/r = rω²</code></div>
+
+            <div class="formula">
+                <div class="formula-head"><b>Constant angular acceleration</b><button class="mini" onclick="toggleFormula('angKin')">Variants</button></div>
+                <code>ω<sub>f</sub> = ω<sub>i</sub> + αt</code>
+                <div class="formula-variants" id="angKin">
+                    <div><code>θ = ω<sub>i</sub>t + ½αt²</code></div>
+                    <div><code>ω<sub>f</sub>² = ω<sub>i</sub>² + 2αΔθ</code></div>
+                </div>
+            </div>
+
+            <p class="note">Assumptions: uniform rod, point-mass weights, g = 9.81 m/s², clockwise torque positive.</p>
+        </div>
+
+        <div id="drawer-symbols" style="display:none">
+            <h2>Symbol Legends</h2>
+            <div class="legend"><b>Σ</b><span>Summation. Add every relevant contribution.</span></div>
+            <div class="legend"><b>τ</b><span>Torque. Rotational effect of a force.</span></div>
+            <div class="legend"><b>I</b><span>Moment of inertia. Rotational resistance.</span></div>
+            <div class="legend"><b>I<sub>CM</sub></b><span>Inertia about center-of-mass axis.</span></div>
+            <div class="legend"><b>α</b><span>Angular acceleration. Change in ω.</span></div>
+            <div class="legend"><b>ω</b><span>Angular velocity. Rotation speed.</span></div>
+            <div class="legend"><b>r</b><span>Distance from rotation axis.</span></div>
+            <div class="legend"><b>F</b><span>Force magnitude.</span></div>
+            <div class="legend"><b>θ</b><span>Angle between r and F.</span></div>
+            <div class="legend"><b>d</b><span>Parallel-axis distance: CM to axis.</span></div>
+            <div class="legend"><b>m</b><span>Mass.</span></div>
+            <div class="legend"><b>L</b><span>Beam length.</span></div>
+            <div class="legend"><b>g</b><span>9.81 m/s².</span></div>
+            <div class="legend"><b>v</b><span>Tangential / linear speed.</span></div>
+            <div class="legend"><b>a</b><span>Linear acceleration.</span></div>
+            <div class="legend"><b>a<sub>t</sub></b><span>Tangential acceleration.</span></div>
+            <div class="legend"><b>a<sub>c</sub></b><span>Centripetal acceleration.</span></div>
+        </div>
+    </aside>
+
+    <!-- CAT MEME MODAL -->
+    <div id="catMemeOverlay">
+        <div class="cat-modal-box">
+            <button class="cat-close-btn" id="catCloseBtn" title="Close">✕</button>
+            <div class="cat-video-wrap">
+                <video id="catLocalVideo" preload="auto" playsinline muted>
+                    <source src="laughing-cat.mp4" type="video/mp4">
+                    <source src="laughing-cat.webm" type="video/webm">
+                    Your browser does not support video.
+                </video>
+                <iframe id="catYoutubeIframe"
+                src="https://www.youtube.com/embed/G29xUZO_6Eo?enablejsapi=1&autoplay=0&mute=0&modestbranding=1&rel=0&showinfo=0"
+                allow="autoplay; encrypted-media; fullscreen"
+                loading="lazy"
+                style="display:none;"
+            allowfullscreen></iframe>
+            <div class="cat-error-msg" id="catErrorMsg">
+                <span>😿 Couldn't play the video.</span>
+                <span style="font-size:14px;opacity:0.7;">Check that the video file is present, or try again later.</span>
+            </div>
+            <div class="cat-label">😂 HAHA! WRONG!</div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ---- core data ----
+    const G = 9.81;
+    let nextLoadId = 100;
+    let nextCwId = 200;
+    let simState = {};
+
+    // ---- BABY mode initial (single system) ----
+    const babyInitialSystems = [{
+        id: 0,
+        name: "BABY mode",
+        L: 5,
+        mBeam: 10,
+        pivot: 2.5,
+        counterweights: [],
+        loads: [
+            { id: 'load_baby', name: 'Load', mass: 5, r: 2.5 }
+        ]
+    }];
+
+    // ---- SPECULATION mode initial (original two systems) ----
+    const speculationInitialSystems = [{
+        id: 0,
+        name: "40 m system",
+        L: 40,
+        mBeam: 1000,
+        pivot: 10,
+        counterweights: [
+            { id: 'cw_0', name: 'CW', mass: 35000, r: 10 }
+        ],
+        loads: [
+            { id: 'load_0', name: 'Load', mass: 300, r: 30 }
+        ]
+    }, {
+        id: 1,
+        name: "60 m system",
+        L: 60,
+        mBeam: 1000,
+        pivot: 30,
+        counterweights: [
+            { id: 'cw_1', name: 'CW', mass: 35000, r: 30 }
+        ],
+        loads: [
+            { id: 'load_1', name: 'Load', mass: 300, r: 30 }
+        ]
+    }];
+
+    let systems = [];
+    let currentMode = 'baby'; // 'baby' or 'speculation'
+
+    function setMode(mode) {
+        currentMode = mode;
+        if (mode === 'baby') {
+            systems = JSON.parse(JSON.stringify(babyInitialSystems));
+        } else {
+            systems = JSON.parse(JSON.stringify(speculationInitialSystems));
+        }
+        simState = {};
+        nextLoadId = 100;
+        nextCwId = 200;
+        const btn = document.getElementById('modeToggleBtn');
+        if (btn) {
+            btn.textContent = mode === 'baby' ? 'Switch to SPECULATION MODE' : 'Switch to BABY MODE';
+        }
+        render();
+    }
+
+    function toggleMode() {
+        if (currentMode === 'baby') {
+            setMode('speculation');
+        } else {
+            setMode('baby');
+        }
+    }
+
+    function isBabyMode() { return currentMode === 'baby'; }
+
+    // ---- helpers ----
+    function fmt(x) {
+        if (!Number.isFinite(x)) return '—';
+        return Number(x).toLocaleString(undefined, { maximumFractionDigits: 3 });
+    }
+
+    function approxEqual(got, exp) {
+        return Number.isFinite(got) && Math.abs(got - exp) <= Math.max(0.01, Math.abs(exp) * 0.002);
+    }
+
+    function calc(sys) {
+        const L = sys.L,
+            mB = sys.mBeam,
+            p = sys.pivot;
+        const Icm = (1 / 12) * mB * L * L;
+        const d = Math.abs(L / 2 - p);
+        const Ibeam = Icm + mB * d * d;
+
+        let Icw = 0,
+            tcw = 0;
+        sys.counterweights.forEach(cw => {
+            Icw += cw.mass * cw.r * cw.r;
+            tcw += cw.mass * G * cw.r;
+        });
+
+        let Iobj = 0,
+            tobj = 0;
+        sys.loads.forEach(ld => {
+            Iobj += ld.mass * ld.r * ld.r;
+            tobj += ld.mass * G * ld.r;
+        });
+
+        const It = Ibeam + Icw + Iobj;
+        const net = tcw - tobj;
+        const alpha = It !== 0 ? net / It : NaN;
+        const cwData = sys.counterweights.map(cw => ({
+            I: cw.mass * cw.r * cw.r,
+            tau: cw.mass * G * cw.r
+        }));
+        const loadData = sys.loads.map(ld => ({
+            I: ld.mass * ld.r * ld.r,
+            tau: ld.mass * G * ld.r
+        }));
+        return { Icm, d, Ibeam, Icw, Iobj, It, tcw, tobj, net, alpha, cwData, loadData };
+    }
+
+    // ---- cat meme (unchanged) ----
+    function initCatMeme() {
+        const overlay = document.getElementById('catMemeOverlay');
+        const closeBtn = document.getElementById('catCloseBtn');
+        const video = document.getElementById('catLocalVideo');
+        const iframe = document.getElementById('catYoutubeIframe');
+        const errorMsg = document.getElementById('catErrorMsg');
+
+        closeBtn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            closeCatMeme();
+        });
+
+        overlay.addEventListener('click', function(e) {
+            if (e.target === overlay) closeCatMeme();
+        });
+
+        video.addEventListener('loadeddata', function() {
+            console.log('Local video loaded');
+        });
+        video.addEventListener('ended', function() {
+            closeCatMeme();
+        });
+        video.addEventListener('play', function() {
+            catMemePlaying = true;
+        });
+        video.addEventListener('error', function(e) {
+            console.warn('Local video error, falling back to YouTube', e);
+            fallbackToYoutube();
+        });
+
+        window.onYouTubeIframeAPIReady = function() {
+            if (!iframe) return;
+            catYoutubePlayer = new YT.Player(iframe, {
+                events: {
+                    'onReady': function() {
+                        catYoutubeReady = true;
+                    },
+                    'onStateChange': function(event) {
+                        if (event.data === YT.PlayerState.ENDED) {
+                            closeCatMeme();
+                        }
+                        if (event.data === YT.PlayerState.PLAYING) {
+                            catMemePlaying = true;
+                        }
+                        if (event.data === YT.PlayerState.ERROR) {
+                            showError();
+                        }
+                    },
+                    'onError': function() {
+                        showError();
+                    }
+                }
+            });
+        };
+
+        if (typeof YT === 'undefined') {
+            const tag = document.createElement('script');
+            tag.src = 'https://www.youtube.com/iframe_api';
+            document.head.appendChild(tag);
+        }
+    }
+
+    let catMemePlaying = false;
+    let catMemeTimeout = null;
+    let catYoutubeReady = false;
+    let catYoutubePlayer = null;
+    let catUsingLocal = true;
+
+    function fallbackToYoutube() {
+        const video = document.getElementById('catLocalVideo');
+        const iframe = document.getElementById('catYoutubeIframe');
+        if (video) video.style.display = 'none';
+        if (iframe) {
+            iframe.style.display = 'block';
+            iframe.src = iframe.src.replace('autoplay=0', 'autoplay=1');
+            if (catYoutubeReady && catYoutubePlayer) {
+                try {
+                    catYoutubePlayer.playVideo();
+                } catch (e) {
+                    showError();
+                }
+            } else {
+                const checkReady = setInterval(() => {
+                    if (catYoutubeReady && catYoutubePlayer) {
+                        clearInterval(checkReady);
+                        try { catYoutubePlayer.playVideo(); } catch (e) { showError(); }
+                    }
+                }, 200);
+                setTimeout(() => clearInterval(checkReady), 5000);
+            }
+        }
+        catUsingLocal = false;
+    }
+
+    function showError() {
+        const errorMsg = document.getElementById('catErrorMsg');
+        if (errorMsg) errorMsg.classList.add('show');
+        clearTimeout(catMemeTimeout);
+        catMemeTimeout = setTimeout(function() {
+            closeCatMeme();
+        }, 3000);
+    }
+
+    function showCatMeme() {
+        const overlay = document.getElementById('catMemeOverlay');
+        const video = document.getElementById('catLocalVideo');
+        const iframe = document.getElementById('catYoutubeIframe');
+        const errorMsg = document.getElementById('catErrorMsg');
+
+        if (catMemePlaying) {
+            closeCatMeme();
+            setTimeout(function() {
+                showCatMeme();
+            }, 300);
+            return;
+        }
+
+        if (errorMsg) errorMsg.classList.remove('show');
+
+        if (video) {
+            video.style.display = 'block';
+            video.muted = false;
+            video.currentTime = 0;
+        }
+        if (iframe) {
+            iframe.style.display = 'none';
+        }
+
+        overlay.classList.add('show');
+        catMemePlaying = true;
+        catUsingLocal = true;
+
+        try {
+            const playPromise = video.play();
+            if (playPromise !== undefined) {
+                playPromise.catch(function(err) {
+                    video.muted = true;
+                    video.play().catch(function() {
+                        fallbackToYoutube();
+                    });
+                });
+            }
+        } catch (e) {
+            fallbackToYoutube();
+        }
+
+        clearTimeout(catMemeTimeout);
+        catMemeTimeout = setTimeout(function() {
+            if (catMemePlaying) closeCatMeme();
+        }, 12000);
+    }
+
+    function closeCatMeme() {
+        const overlay = document.getElementById('catMemeOverlay');
+        const video = document.getElementById('catLocalVideo');
+        const iframe = document.getElementById('catYoutubeIframe');
+        const errorMsg = document.getElementById('catErrorMsg');
+
+        catMemePlaying = false;
+        clearTimeout(catMemeTimeout);
+
+        if (video) {
+            video.pause();
+            video.currentTime = 0;
+            video.style.display = 'block';
+            video.muted = false;
+        }
+        if (iframe) {
+            iframe.style.display = 'none';
+            if (catYoutubePlayer) {
+                try { catYoutubePlayer.stopVideo(); } catch (e) {}
+            }
+        }
+        if (errorMsg) errorMsg.classList.remove('show');
+        overlay.classList.remove('show');
+    }
+
+    // ---- rendering ----
+    function render() {
+        const container = document.getElementById('cards');
+        container.innerHTML = systems.map((s, idx) => renderCard(s, idx)).join('');
+        document.querySelectorAll('.card').forEach((card, idx) => {
+            attachCardEvents(card, idx);
+            setupSimulation(idx);
+            // Apply baby mode styling (without disabling inputs)
+            if (isBabyMode()) {
+                card.classList.add('baby-mode');
+                // hide give up button (already hidden by CSS)
+                // ensure solution toggles are visible
+                card.querySelectorAll('.solution-toggle').forEach(b => b.style.display = 'inline-flex');
+            } else {
+                card.classList.remove('baby-mode');
+            }
+        });
+        setTimeout(() => {
+            document.querySelectorAll('input[data-stat-key]').forEach(inp => {
+                const idx = parseInt(inp.dataset.idx);
+                if (!isNaN(idx)) checkStat(idx, inp);
+            });
+        }, 50);
+    }
+
+    function renderCard(sys, idx) {
+        const diagHtml = renderDiagram(sys, idx);
+        const detailsHtml = renderDetails(sys, idx);
+        const statsHtml = renderStats(sys, idx);
+        return `
+            <div class="card" data-card-idx="${idx}">
+              <h2>
+                <input type="text" value="${sys.name}" data-field="name" data-idx="${idx}" class="card-name-input">
+              </h2>
+              ${diagHtml}
+              <div class="body">
+                ${detailsHtml}
+                ${statsHtml}
+                <div class="bottom">
+                  <button class="giveup" data-idx="${idx}" onclick="giveUp(${idx})">Give Up</button>
+                </div>
+              </div>
+            </div>
+          `;
+    }
+
+    function renderDiagram(sys, idx) {
+        return `
+            <div class="diagram" id="diagram-${idx}">
+              <div class="watermark">${Math.round(sys.L)}m</div>
+              <canvas id="sim-canvas-${idx}"></canvas>
+              <div class="diagram-legend">
+                <span><span class="swatch cw"></span> CW</span>
+                <span><span class="swatch load"></span> Load</span>
+              </div>
+              <button class="reset-btn" id="reset-btn-${idx}" onclick="resetSimulation(${idx})">↻ Reset</button>
+              <button class="play-btn" id="play-btn-${idx}" onclick="toggleSimulation(${idx})">▶ Play</button>
+            </div>
+          `;
+    }
+
+    function renderDetails(sys, idx) {
+        const cwList = sys.counterweights.map((cw, ci) => `
+            <div class="mass-entry">
+              <span class="me-label">⚫</span>
+              <input type="text" value="${cw.name}" data-field="cwName" data-idx="${idx}" data-cwidx="${ci}" placeholder="name">
+              <input type="number" step="any" value="${cw.mass}" data-field="cwMass" data-idx="${idx}" data-cwidx="${ci}" placeholder="kg">
+              <span class="unit-tag">kg</span>
+              <input type="number" step="any" value="${cw.r}" data-field="cwR" data-idx="${idx}" data-cwidx="${ci}" placeholder="r">
+              <span class="unit-tag">m</span>
+              <button class="del-btn" onclick="removeCw(${idx},${ci})">✕</button>
+            </div>
+          `).join('');
+
+        const loadList = sys.loads.map((ld, li) => `
+            <div class="mass-entry">
+              <span class="me-label">🔴</span>
+              <input type="text" value="${ld.name}" data-field="loadName" data-idx="${idx}" data-loadidx="${li}" placeholder="name">
+              <input type="number" step="any" value="${ld.mass}" data-field="loadMass" data-idx="${idx}" data-loadidx="${li}" placeholder="kg">
+              <span class="unit-tag">kg</span>
+              <input type="number" step="any" value="${ld.r}" data-field="loadR" data-idx="${idx}" data-loadidx="${li}" placeholder="r">
+              <span class="unit-tag">m</span>
+              <button class="del-btn" onclick="removeLoad(${idx},${li})">✕</button>
+            </div>
+          `).join('');
+
+        return `
+            <div class="details-grid">
+              <div class="detail-box beam-box">
+                <label>Beam</label>
+                <div class="input-row">
+                  <input type="number" step="any" value="${sys.mBeam}" data-field="mBeam" data-idx="${idx}" placeholder="mass">
+                  <span class="unit">kg</span>
+                  <span style="margin:0 4px;">×</span>
+                  <input type="number" step="any" value="${sys.L}" data-field="L" data-idx="${idx}" placeholder="L">
+                  <span class="unit">m</span>
+                </div>
+              </div>
+              <div class="detail-box pivot-box">
+                <label>Pivot from left end</label>
+                <div class="input-row">
+                  <input type="number" step="any" value="${sys.pivot}" data-field="pivot" data-idx="${idx}" placeholder="pivot">
+                  <span class="unit">m</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="two-col-groups">
+              <div class="mass-group">
+                <div class="mass-group-title">
+                  <span>⬅️</span>
+                  <input type="text" value="Counterweights" data-field="cwGroupName" data-idx="${idx}" style="width:120px;">
+                </div>
+                <div class="mass-entries">${cwList}</div>
+                <div class="add-bar" onclick="addCounterweight(${idx})">＋ Add counterweight</div>
+              </div>
+              <div class="mass-group">
+                <div class="mass-group-title">
+                  <span>➡️</span>
+                  <input type="text" value="Loads" data-field="loadGroupName" data-idx="${idx}" style="width:120px;">
+                </div>
+                <div class="mass-entries">${loadList}</div>
+                <div class="add-bar" onclick="addLoad(${idx})">＋ Add load</div>
+              </div>
+            </div>
+          `;
+    }
+
+    function renderStats(sys, idx) {
+        const v = calc(sys);
+        let rows = [];
+
+        rows.push({ label: 'Beam I<sub>CM</sub> = (1/12)mL²', key: 'Icm', val: v.Icm });
+        rows.push({ label: 'Beam I about pivot = I<sub>CM</sub> + md²', key: 'Ibeam', val: v.Ibeam });
+
+        sys.counterweights.forEach((cw, ci) => {
+            const cwV = v.cwData[ci];
+            if (cwV) {
+                rows.push({ label: `CW "${cw.name}" I = mr²`, key: `Icw_${ci}`, val: cwV.I });
+                rows.push({ label: `CW "${cw.name}" τ = mgr`, key: `tcw_${ci}`, val: cwV.tau });
+            }
+        });
+
+        sys.loads.forEach((ld, li) => {
+            const ldV = v.loadData[li];
+            if (ldV) {
+                rows.push({ label: `Load "${ld.name}" I = mr²`, key: `Iobj_${li}`, val: ldV.I });
+                rows.push({ label: `Load "${ld.name}" τ = mgr`, key: `tobj_${li}`, val: ldV.tau });
+            }
+        });
+
+        rows.push({ label: 'TOTAL INERTIA: ΣI', key: 'It', val: v.It, total: true });
+        rows.push({ label: 'Net torque: τ<sub>CW</sub> − τ<sub>load</sub>', key: 'net', val: v.net });
+        rows.push({ label: 'α = Στ / I', key: 'alpha', val: v.alpha });
+
+        let html = `
+            <div class="stats-container">
+              <div class="stats-title">📊 Calculations</div>
+          `;
+
+        rows.forEach((r) => {
+            const rowId = `r-${idx}-${r.key}`;
+            const markId = `m-${rowId}`;
+            const solId = `sol-${rowId}`;
+            const toggleId = `stog-${rowId}`;
+            const extraClass = r.total ? ' stat-total' : '';
+            const subClass = r.key.startsWith('Icw_') || r.key.startsWith('tcw_') || r.key.startsWith('Iobj_') || r.key
+                .startsWith('tobj_') ? ' stat-subgroup' : '';
+            html += `
+              <div class="stat-row${extraClass}${subClass}" data-stat-row="${rowId}" data-idx="${idx}">
+                <span class="stat-label">${r.label}</span>
+                <input type="number" step="any" inputmode="decimal" data-stat-key="${r.key}" data-idx="${idx}" data-rowid="${rowId}" value="${fmt(r.val)}">
+                <span class="row-aftermark">
+                  <span class="mark" id="${markId}"></span>
+                  <button class="solution-toggle" id="${toggleId}" onclick="toggleSolution('${rowId}',${idx},'${r.key}')">▾</button>
+                </span>
+                <div class="solution-panel" id="${solId}"></div>
+              </div>
+            `;
+        });
+
+        html += `</div>`;
+        return html;
+    }
+
+    function attachCardEvents(card, idx) {
+        card.querySelectorAll('input[data-field]').forEach(inp => {
+            inp.addEventListener('change', () => handleFieldChange(idx, inp));
+            inp.addEventListener('keydown', e => { if (e.key === 'Enter') handleFieldChange(idx, inp); });
+        });
+        card.querySelectorAll('input[data-stat-key]').forEach(inp => {
+            inp.addEventListener('change', () => checkStat(idx, inp));
+            inp.addEventListener('keydown', e => { if (e.key === 'Enter') checkStat(idx, inp); });
+        });
+        card.querySelector('.card-name-input')?.addEventListener('change', function() {
+            const i = parseInt(this.dataset.idx);
+            if (!isNaN(i) && systems[i]) systems[i].name = this.value;
+        });
+        setTimeout(() => {
+            card.querySelectorAll('input[data-stat-key]').forEach(inp => checkStat(idx, inp));
+        }, 50);
+    }
+
+    // ---- handle field change with clamping ----
+    function handleFieldChange(idx, inp) {
+        const sys = systems[idx];
+        if (!sys) return;
+        const field = inp.dataset.field;
+        const val = inp.value;
+        const num = parseFloat(val);
+
+        switch (field) {
+            case 'name':
+                sys.name = val;
+                break;
+            case 'L':
+                if (num > 0) {
+                    sys.L = num;
+                    clampMasses(sys);
+                }
+                break;
+            case 'mBeam':
+                if (num > 0) sys.mBeam = num;
+                break;
+            case 'pivot':
+                if (num >= 0 && num <= sys.L) {
+                    sys.pivot = num;
+                    clampMasses(sys);
+                }
+                break;
+            case 'cwName': {
+                const ci = parseInt(inp.dataset.cwidx);
+                if (!isNaN(ci) && sys.counterweights[ci]) sys.counterweights[ci].name = val;
+                break;
+            }
+            case 'cwMass': {
+                const ci = parseInt(inp.dataset.cwidx);
+                if (!isNaN(ci) && sys.counterweights[ci] && num > 0) sys.counterweights[ci].mass = num;
+                break;
+            }
+            case 'cwR': {
+                const ci = parseInt(inp.dataset.cwidx);
+                if (!isNaN(ci) && sys.counterweights[ci] && num >= 0) {
+                    sys.counterweights[ci].r = Math.min(num, sys.pivot);
+                }
+                break;
+            }
+            case 'loadName': {
+                const li = parseInt(inp.dataset.loadidx);
+                if (!isNaN(li) && sys.loads[li]) sys.loads[li].name = val;
+                break;
+            }
+            case 'loadMass': {
+                const li = parseInt(inp.dataset.loadidx);
+                if (!isNaN(li) && sys.loads[li] && num > 0) sys.loads[li].mass = num;
+                break;
+            }
+            case 'loadR': {
+                const li = parseInt(inp.dataset.loadidx);
+                if (!isNaN(li) && sys.loads[li] && num >= 0) {
+                    sys.loads[li].r = Math.min(num, sys.L - sys.pivot);
+                }
+                break;
+            }
+            default:
+                return;
+        }
+        render();
+    }
+
+    function clampMasses(sys) {
+        const maxCW = sys.pivot;
+        const maxLoad = sys.L - sys.pivot;
+        sys.counterweights.forEach(cw => {
+            if (cw.r > maxCW) cw.r = Math.max(0, maxCW);
+        });
+        sys.loads.forEach(ld => {
+            if (ld.r > maxLoad) ld.r = Math.max(0, maxLoad);
+        });
+    }
+
+    // ---- checkStat with cat meme trigger ----
+    function checkStat(idx, inp) {
+        const sys = systems[idx];
+        if (!sys) return;
+        const key = inp.dataset.statKey;
+        const v = calc(sys);
+        let expected;
+        const match = key.match(/^(Icw|tcw|Iobj|tobj)_(\d+)$/);
+        if (match) {
+            const type = match[1];
+            const index = parseInt(match[2]);
+            if (type === 'Icw' && v.cwData[index]) expected = v.cwData[index].I;
+            else if (type === 'tcw' && v.cwData[index]) expected = v.cwData[index].tau;
+            else if (type === 'Iobj' && v.loadData[index]) expected = v.loadData[index].I;
+            else if (type === 'tobj' && v.loadData[index]) expected = v.loadData[index].tau;
+            else expected = NaN;
+        } else {
+            expected = v[key];
+        }
+        const got = parseFloat(inp.value);
+        const rowId = inp.dataset.rowid;
+        const mark = document.getElementById(`m-${rowId}`);
+        if (!mark) return;
+        if (!Number.isFinite(got)) { mark.textContent = '';
+            mark.className = 'mark'; return; }
+        const good = approxEqual(got, expected);
+        mark.textContent = good ? '✓' : '✕';
+        mark.className = 'mark ' + (good ? 'ok' : 'bad');
+
+        if (!good && Number.isFinite(expected)) {
+            showCatMeme();
+        }
+    }
+
+    function toggleSolution(rowId, idx, key) {
+        const panel = document.getElementById(`sol-${rowId}`);
+        if (!panel) return;
+        const btn = document.getElementById(`stog-${rowId}`);
+        const isOpen = panel.classList.contains('open');
+        if (isOpen) {
+            panel.classList.remove('open');
+            if (btn) btn.textContent = '▾';
+        } else {
+            if (!panel.innerHTML.trim()) {
+                const sys = systems[idx];
+                if (sys) {
+                    const v = calc(sys);
+                    panel.innerHTML = buildSolution(sys, key, v);
+                }
+            }
+            panel.classList.add('open');
+            if (btn) btn.textContent = '▴';
+        }
+    }
+
+    // ---- enhanced solution builder for baby mode ----
+    function buildSolution(sys, key, v) {
+        const isBaby = isBabyMode();
+        const d = Math.abs(sys.L / 2 - sys.pivot);
+        const parts = {
+            Icm: {
+                title: 'Beam inertia about center',
+                body: `
+                <div><b>0. Answer:</b> ${fmt(v.Icm)} kg·m²</div>
+                <div><b>1. Given:</b> m = ${sys.mBeam} kg, L = ${sys.L} m</div>
+                <div><b>2. Formula:</b> <code>I<sub>CM</sub> = (1/12)mL²</code></div>
+                <div><b>3. Steps:</b> ${sys.mBeam} × ${sys.L}² ÷ 12 = ${fmt(v.Icm)}</div>
+                ${isBaby ? `<div><b>💡 Explanation:</b> The beam is uniform, so its mass is distributed evenly. The formula for a rod rotating about its center is derived from integration.</div>` : ''}
+              `
+            },
+            Ibeam: {
+                title: 'Beam inertia about pivot',
+                body: `
+                <div><b>0. Answer:</b> ${fmt(v.Ibeam)} kg·m²</div>
+                <div><b>1. Given:</b> I<sub>CM</sub> = ${fmt(v.Icm)}, d = ${fmt(d)} m</div>
+                <div><b>2. Formula:</b> <code>I = I<sub>CM</sub> + md²</code> (Parallel‑Axis Theorem)</div>
+                <div><b>3. Steps:</b> ${fmt(v.Icm)} + ${sys.mBeam}×${fmt(d)}² = ${fmt(v.Ibeam)}</div>
+                ${isBaby ? `<div><b>💡 Explanation:</b> The pivot is not at the center, so we use the parallel‑axis theorem to shift the inertia.</div>` : ''}
+              `
+            },
+            It: {
+                title: 'Total inertia',
+                body: `
+                <div><b>0. Answer:</b> ${fmt(v.It)} kg·m²</div>
+                <div><b>1. Formula:</b> <code>I<sub>total</sub> = ΣI</code></div>
+                <div><b>2. Steps:</b> ${fmt(v.Ibeam)} + ${fmt(v.Icw)} + ${fmt(v.Iobj)} = ${fmt(v.It)}</div>
+                ${isBaby ? `<div><b>💡 Explanation:</b> All inertias add because they all rotate about the same axis.</div>` : ''}
+              `
+            },
+            net: {
+                title: 'Net torque',
+                body: `
+                <div><b>0. Answer:</b> ${fmt(v.net)} N·m</div>
+                <div><b>1. Formula:</b> <code>Στ = τ<sub>CW</sub> − τ<sub>load</sub></code></div>
+                <div><b>2. Steps:</b> ${fmt(v.tcw)} − ${fmt(v.tobj)} = ${fmt(v.net)}</div>
+                ${isBaby ? `<div><b>💡 Explanation:</b> Counterweights produce clockwise torque (positive), loads produce counter‑clockwise (negative).</div>` : ''}
+              `
+            },
+            alpha: {
+                title: 'Angular acceleration',
+                body: `
+                <div><b>0. Answer:</b> ${fmt(v.alpha)} rad/s²</div>
+                <div><b>1. Formula:</b> <code>α = Στ / I</code></div>
+                <div><b>2. Steps:</b> ${fmt(v.net)} ÷ ${fmt(v.It)} = ${fmt(v.alpha)}</div>
+                ${isBaby ? `<div><b>💡 Explanation:</b> This is the rotational analogue of Newton's 2nd law. If net torque is zero, α = 0 (equilibrium).</div>` : ''}
+              `
+            }
+        };
+
+        const match = key.match(/^(Icw|tcw|Iobj|tobj)_(\d+)$/);
+        if (match) {
+            const type = match[1];
+            const index = parseInt(match[2]);
+            if (type === 'Icw' && v.cwData[index]) {
+                const cw = sys.counterweights[index];
+                return `
+                <div class="sol-title">CW "${cw.name}" inertia</div>
+                <div><b>0. Answer:</b> ${fmt(v.cwData[index].I)} kg·m²</div>
+                <div><b>1. Formula:</b> <code>I = mr²</code></div>
+                <div><b>2. Steps:</b> ${cw.mass} × ${cw.r}² = ${fmt(v.cwData[index].I)}</div>
+                ${isBaby ? `<div><b>💡 Explanation:</b> For a point mass at distance r from the axis, inertia is simply mass times r².</div>` : ''}
+              `;
+            } else if (type === 'tcw' && v.cwData[index]) {
+                const cw = sys.counterweights[index];
+                return `
+                <div class="sol-title">CW "${cw.name}" torque</div>
+                <div><b>0. Answer:</b> ${fmt(v.cwData[index].tau)} N·m</div>
+                <div><b>1. Formula:</b> <code>τ = mgr</code> (weight acts downward at distance r)</div>
+                <div><b>2. Steps:</b> ${cw.mass} × ${G} × ${cw.r} = ${fmt(v.cwData[index].tau)}</div>
+                ${isBaby ? `<div><b>💡 Explanation:</b> The weight creates torque about the pivot. Clockwise torque is taken as positive.</div>` : ''}
+              `;
+            } else if (type === 'Iobj' && v.loadData[index]) {
+                const ld = sys.loads[index];
+                return `
+                <div class="sol-title">Load "${ld.name}" inertia</div>
+                <div><b>0. Answer:</b> ${fmt(v.loadData[index].I)} kg·m²</div>
+                <div><b>1. Formula:</b> <code>I = mr²</code></div>
+                <div><b>2. Steps:</b> ${ld.mass} × ${ld.r}² = ${fmt(v.loadData[index].I)}</div>
+                ${isBaby ? `<div><b>💡 Explanation:</b> Same as for the counterweight – point mass inertia.</div>` : ''}
+              `;
+            } else if (type === 'tobj' && v.loadData[index]) {
+                const ld = sys.loads[index];
+                return `
+                <div class="sol-title">Load "${ld.name}" torque</div>
+                <div><b>0. Answer:</b> ${fmt(v.loadData[index].tau)} N·m</div>
+                <div><b>1. Formula:</b> <code>τ = mgr</code></div>
+                <div><b>2. Steps:</b> ${ld.mass} × ${G} × ${ld.r} = ${fmt(v.loadData[index].tau)}</div>
+                ${isBaby ? `<div><b>💡 Explanation:</b> The load's torque is counter‑clockwise, so it is subtracted from the net torque.</div>` : ''}
+              `;
+            }
+        }
+
+        const p = parts[key];
+        if (!p) return `<div><b>Answer:</b> ${fmt(v[key])}</div>`;
+        return `<div class="sol-title">${p.title}</div>${p.body}`;
+    }
+
+    // ---- add / remove (allow empty arrays) ----
+    function addLoad(idx) {
+        const sys = systems[idx];
+        if (!sys) return;
+        const nextId = nextLoadId++;
+        const avgR = sys.loads.length ? sys.loads.reduce((s, l) => s + l.r, 0) / sys.loads.length : 1;
+        let defaultR = sys.pivot ? Math.min(sys.pivot, sys.L - sys.pivot) : 1;
+        const newR = sys.loads.length ? Math.min(Math.round(avgR * 0.9 + 0.5), sys.L - sys.pivot) : defaultR;
+        sys.loads.push({
+            id: 'load_' + nextId,
+            name: 'L' + (sys.loads.length + 1),
+            mass: 100,
+            r: Math.max(0.1, Math.min(newR, sys.L - sys.pivot))
+        });
+        render();
+    }
+
+    function removeLoad(idx, li) {
+        const sys = systems[idx];
+        if (!sys) return;
+        sys.loads.splice(li, 1);
+        render();
+    }
+
+    function addCounterweight(idx) {
+        const sys = systems[idx];
+        if (!sys) return;
+        const nextId = nextCwId++;
+        const avgR = sys.counterweights.length ? sys.counterweights.reduce((s, c) => s + c.r, 0) / sys.counterweights
+            .length : 1;
+        let defaultR = sys.pivot ? Math.min(sys.pivot, sys.L - sys.pivot) : 1;
+        const newR = sys.counterweights.length ? Math.min(Math.round(avgR * 0.9 + 0.5), sys.pivot) : defaultR;
+        sys.counterweights.push({
+            id: 'cw_' + nextId,
+            name: 'CW' + (sys.counterweights.length + 1),
+            mass: 5000,
+            r: Math.max(0.1, Math.min(newR, sys.pivot))
+        });
+        render();
+    }
+
+    function removeCw(idx, ci) {
+        const sys = systems[idx];
+        if (!sys) return;
+        sys.counterweights.splice(ci, 1);
+        render();
+    }
+
+    // ---- give up (only for speculation mode) ----
+    function giveUp(idx) {
+        if (isBabyMode()) return;
+        const card = document.querySelectorAll('.card')[idx];
+        if (!card) return;
+        const sys = systems[idx];
+        if (!sys) return;
+        const v = calc(sys);
+
+        const rows = card.querySelectorAll('.stat-row');
+        rows.forEach(row => {
+            const rowId = row.dataset.statRow;
+            if (!rowId) return;
+            const inp = row.querySelector('input[data-stat-key]');
+            if (!inp) return;
+            const key = inp.dataset.statKey;
+            const panel = document.getElementById(`sol-${rowId}`);
+            const btn = document.getElementById(`stog-${rowId}`);
+            if (panel) {
+                panel.innerHTML = buildSolution(sys, key, v);
+                panel.classList.remove('open');
+                if (btn) btn.textContent = '▾';
+            }
+        });
+
+        card.classList.add('gave-up');
+        const btn = card.querySelector('.giveup');
+        if (btn) {
+            btn.textContent = 'Restart';
+            btn.className = 'restart';
+            btn.onclick = () => {
+                const init = currentMode === 'baby' ? babyInitialSystems : speculationInitialSystems;
+                const idxInInit = idx < init.length ? idx : 0;
+                const initSys = JSON.parse(JSON.stringify(init[idxInInit]));
+                systems[idx] = initSys;
+                if (simState[idx]) {
+                    if (simState[idx].animId) cancelAnimationFrame(simState[idx].animId);
+                    simState[idx] = { running: false, angle: 0, omega: 0, time: 0, startTime: 0, paused: false,
+                        animId: null };
+                }
+                const playBtn = document.getElementById(`play-btn-${idx}`);
+                if (playBtn) {
+                    playBtn.textContent = '▶ Play';
+                    playBtn.classList.remove('running');
+                }
+                render();
+            };
+        }
+        card.querySelectorAll('.solution-toggle').forEach(b => b.style.display = 'inline-flex');
+    }
+
+    // ---- simulation (always runs, no alert) ----
+    function setupSimulation(idx) {
+        const canvas = document.getElementById(`sim-canvas-${idx}`);
+        if (!canvas) return;
+        const container = canvas.parentElement;
+        const rect = container.getBoundingClientRect();
+        canvas.width = container.clientWidth;
+        canvas.height = container.clientHeight;
+        canvas.style.width = '100%';
+        canvas.style.height = '100%';
+        canvas.style.position = 'absolute';
+        canvas.style.top = '0';
+        canvas.style.left = '0';
+        canvas.style.pointerEvents = 'none';
+        canvas.style.zIndex = '2';
+
+        if (!simState[idx]) {
+            simState[idx] = { running: false, angle: 0, omega: 0, time: 0, startTime: 0, paused: false, animId: null };
+        }
+        drawSimulation(idx, simState[idx].angle);
+    }
+
+    function toggleSimulation(idx) {
+        const state = simState[idx];
+        if (!state) return;
+        const btn = document.getElementById(`play-btn-${idx}`);
+        if (!btn) return;
+
+        // If currently running -> pause
+        if (state.running) {
+            state.running = false;
+            state.paused = true;
+            btn.textContent = '▶ Resume';
+            btn.classList.remove('running');
+            if (state.animId) {
+                cancelAnimationFrame(state.animId);
+                state.animId = null;
+            }
+            return;
+        }
+
+        // If paused -> resume
+        if (state.paused) {
+            state.running = true;
+            state.paused = false;
+            state.startTime = performance.now() - state.time * 1000;
+            btn.textContent = '⏸ Pause';
+            btn.classList.add('running');
+            state.animId = requestAnimationFrame((t) => simLoop(idx, t));
+            return;
+        }
+
+        // Start new simulation
+        state.running = true;
+        state.paused = false;
+        state.angle = 0.05;
+        state.omega = 0;
+        state.time = 0;
+        state.startTime = performance.now();
+        btn.textContent = '⏸ Pause';
+        btn.classList.add('running');
+        if (state.animId) cancelAnimationFrame(state.animId);
+        state.animId = requestAnimationFrame((t) => simLoop(idx, t));
+    }
+
+    function resetSimulation(idx) {
+        const state = simState[idx];
+        if (!state) return;
+        // Stop if running
+        if (state.running) {
+            state.running = false;
+            state.paused = false;
+            if (state.animId) {
+                cancelAnimationFrame(state.animId);
+                state.animId = null;
+            }
+            const btn = document.getElementById(`play-btn-${idx}`);
+            if (btn) {
+                btn.textContent = '▶ Play';
+                btn.classList.remove('running');
+            }
+        }
+        state.angle = 0;
+        state.omega = 0;
+        state.time = 0;
+        state.paused = false;
+        drawSimulation(idx, 0);
+    }
+
+    function simLoop(idx, timestamp) {
+        const state = simState[idx];
+        if (!state || !state.running) return;
+        const sys = systems[idx];
+        if (!sys) return;
+
+        const dt = 0.016;
+        state.time += dt;
+
+        const v = calc(sys);
+        const alpha = v.alpha || 0;
+
+        state.omega = alpha * state.time;
+        state.angle = 0.05 + 0.5 * alpha * state.time * state.time;
+
+        if (state.angle > Math.PI / 2) {
+            state.angle = Math.PI / 2;
+            state.running = false;
+            state.paused = false;
+            const btn = document.getElementById(`play-btn-${idx}`);
+            if (btn) { btn.textContent = '▶ Play';
+                btn.classList.remove('running'); }
+            drawSimulation(idx, state.angle);
+            if (state.animId) {
+                cancelAnimationFrame(state.animId);
+                state.animId = null;
+            }
+            return;
+        }
+
+        drawSimulation(idx, state.angle);
+        state.animId = requestAnimationFrame((t) => simLoop(idx, t));
+    }
+
+    // ---- revised drawing with longer beam (scale 1.25) ----
+    function drawSimulation(idx, angle) {
+        const canvas = document.getElementById(`sim-canvas-${idx}`);
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        const W = canvas.width,
+            H = canvas.height;
+        ctx.clearRect(0, 0, W, H);
+
+        const sys = systems[idx];
+        if (!sys) return;
+
+        const pivotPhys = 0; // pivot at 0
+        const leftPhys = -sys.pivot;
+        const rightPhys = sys.L - sys.pivot;
+        const maxDist = Math.max(sys.pivot, sys.L - sys.pivot);
+        if (maxDist === 0) return;
+
+        const margin = 20; // pixels of padding
+        const maxPixel = (Math.min(W, H) - 2 * margin) / 2;
+        // Increase scale by 25% to make beam longer
+        const scale = (maxPixel / maxDist) * 1.25;
+
+        const pivotX = W / 2;
+        const pivotY = H / 2;
+
+        const cosA = Math.cos(angle);
+        const sinA = Math.sin(angle);
+
+        function getPoint(d, s) {
+            const physX = d * cosA * s;
+            const physY = -d * sinA * s;
+            return {
+                x: pivotX + physX * scale,
+                y: pivotY + physY * scale
+            };
+        }
+
+        const leftEnd = getPoint(sys.pivot, -1);
+        const rightEnd = getPoint(sys.L - sys.pivot, 1);
+
+        // Draw beam (thicker stroke)
+        ctx.beginPath();
+        ctx.moveTo(leftEnd.x, leftEnd.y);
+        ctx.lineTo(rightEnd.x, rightEnd.y);
+        ctx.strokeStyle = '#697579';
+        ctx.lineWidth = 12;
+        ctx.shadowColor = '#49636a44';
+        ctx.shadowBlur = 6;
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        // Draw pivot triangle
+        ctx.beginPath();
+        ctx.moveTo(pivotX, pivotY - 14);
+        ctx.lineTo(pivotX - 10, pivotY + 6);
+        ctx.lineTo(pivotX + 10, pivotY + 6);
+        ctx.closePath();
+        ctx.fillStyle = '#42545a';
+        ctx.fill();
+        ctx.strokeStyle = '#2a3a3f';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // Draw masses
+        sys.counterweights.forEach(cw => {
+            const pt = getPoint(cw.r, -1);
+            ctx.fillStyle = '#46565b';
+            ctx.strokeStyle = '#27363a';
+            ctx.lineWidth = 2;
+            ctx.fillRect(pt.x - 16, pt.y - 14, 32, 28);
+            ctx.strokeRect(pt.x - 16, pt.y - 14, 32, 28);
+            ctx.fillStyle = '#fff';
+            ctx.font = 'bold 7px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(fmt(cw.mass) + 'kg', pt.x, pt.y);
+        });
+
+        sys.loads.forEach(ld => {
+            const pt = getPoint(ld.r, 1);
+            ctx.fillStyle = '#7a4a3a';
+            ctx.strokeStyle = '#4d2b1f';
+            ctx.lineWidth = 2;
+            ctx.fillRect(pt.x - 16, pt.y - 14, 32, 28);
+            ctx.strokeRect(pt.x - 16, pt.y - 14, 32, 28);
+            ctx.fillStyle = '#fff';
+            ctx.font = 'bold 7px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(fmt(ld.mass) + 'kg', pt.x, pt.y);
+        });
+
+        ctx.fillStyle = '#17313bcc';
+        ctx.font = '10px Inter, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'bottom';
+        const deg = (angle * 180 / Math.PI);
+        ctx.fillText(`θ = ${deg.toFixed(1)}°`, 8, H - 6);
+        const v = calc(sys);
+        if (v.alpha) {
+            ctx.textAlign = 'right';
+            ctx.fillText(`α = ${fmt(v.alpha)} rad/s²`, W - 8, H - 6);
+        }
+    }
+
+    // ---- drawer ----
+    function toggleFormulas() {
+        const d = document.getElementById('drawer');
+        const o = document.getElementById('overlay');
+        d.classList.toggle('open');
+        o.classList.toggle('show');
+        if (d.classList.contains('open')) showDrawerTab('formulas');
+    }
+
+    function showDrawerTab(which) {
+        const f = document.getElementById('drawer-formulas');
+        const s = document.getElementById('drawer-symbols');
+        const tf = document.getElementById('tab-formulas');
+        const ts = document.getElementById('tab-symbols');
+        const isFormula = which === 'formulas';
+        f.style.display = isFormula ? 'block' : 'none';
+        s.style.display = isFormula ? 'none' : 'block';
+        tf.classList.toggle('active', isFormula);
+        ts.classList.toggle('active', !isFormula);
+    }
+
+    function toggleFormula(id) {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle('open');
+    }
+
+    window.addEventListener('resize', () => {
+        systems.forEach((_, idx) => setupSimulation(idx));
+    });
+
+    // ---- init ----
+    initCatMeme();
+    setMode('baby');
+</script>
+</body>
+</html>
